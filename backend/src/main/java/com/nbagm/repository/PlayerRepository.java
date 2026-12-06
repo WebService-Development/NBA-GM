@@ -1,22 +1,29 @@
 package com.nbagm.repository;
 
-
 import com.nbagm.entity.Player;
-import com.nbagm.entity.Position;
-import org.springframework.data.jpa.repository.JpaRepository;
-
+import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-public interface PlayerRepository extends JpaRepository<Player, Long> {
-    // GET /api/teams/{id}/players : 구단 소속 선수
+public interface PlayerRepository extends JpaRepository<Player, Long>, JpaSpecificationExecutor<Player> {
+    @Override
+    @EntityGraph(attributePaths = "team")
+    List<Player> findAll(Specification<Player> specification, Sort sort);
+
+    @EntityGraph(attributePaths = "team")
     List<Player> findByTeamId(Long teamId);
 
-    // GET /api/players/search?name=  : 이름 일부 검색
-    List<Player> findByNameContaining(String name);
+    List<Player> findByTeamIdInOrderByIdAsc(Collection<Long> teamIds);
 
-    // GET /api/players/search?position=  : 포지션 검색
-    List<Player> findByPosition(Position position);
-
-    // GET /api/players/search?name=&position=  : 둘 다
-    List<Player> findByNameContainingAndPosition(String name, Position position);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Player p where p.team.id in :teamIds order by p.id")
+    List<Player> lockTradeRosters(@Param("teamIds") Collection<Long> teamIds);
 }

@@ -19,6 +19,14 @@ function Sidebar({ page, setPage }) {
             >
                 선수단 관리
             </button>
+            <button
+                type="button"
+                className={page === 'trades' ? 'active' : undefined}
+                aria-current={page === 'trades' ? 'page' : undefined}
+                onClick={() => setPage('trades')}
+            >
+                트레이드
+            </button>
         </nav>
     )
 }

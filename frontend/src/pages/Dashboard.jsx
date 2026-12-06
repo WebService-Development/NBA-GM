@@ -1,97 +1,46 @@
-function Dashboard({ team, players, nextGame, setPage }) {
-    const playedGames = team.wins + team.losses
+import { formatSalary } from '../api'
+
+function Dashboard({ team, roster, setPage }) {
+    const players = roster.data
+    const average = players?.length
+        ? Math.round(players.reduce((total, player) => total + player.rating, 0) / players.length)
+        : '—'
+    const payroll = players?.reduce((total, player) => total + player.salary, 0)
 
     return (
-        <div>
+        <>
             <div className="page-title">
                 <h1>메인 대시보드</h1>
-                <p>내 구단의 현황과 다음 경기 일정을 확인하세요.</p>
+                <p>{team.name} 선수단 현황</p>
             </div>
-
             <div className="stats-grid">
                 <div className="stat-card">
-                    <p>시즌 성적</p>
-                    <h2>{team.wins}승 {team.losses}패</h2>
+                    <p>컨퍼런스</p>
+                    <h2>{team.conference === 'EAST' ? '동부' : '서부'}</h2>
                 </div>
-
-                <div className="stat-card">
-                    <p>컨퍼런스 순위</p>
-                    <h2>{team.rank}</h2>
-                </div>
-
                 <div className="stat-card">
                     <p>선수단</p>
-                    <h2>{players.length}명</h2>
+                    <h2>{players ? `${players.length}명` : '—'}</h2>
                 </div>
-
                 <div className="stat-card">
-                    <p>남은 샐러리캡</p>
-                    <h2 className="win">
-                        ${(team.salaryCap / 1000000).toFixed(2)}M
-                    </h2>
+                    <p>평균 능력치</p>
+                    <h2>{average}</h2>
+                </div>
+                <div className="stat-card">
+                    <p>총연봉</p>
+                    <h2>{payroll == null ? '—' : formatSalary(payroll)}</h2>
                 </div>
             </div>
-
-            <div className="dashboard-grid">
-                <section className="panel">
-                    <h3>다음 경기</h3>
-
-                    <p className="match-date">
-                        {nextGame.date} · 정규시즌
-                    </p>
-
-                    <div className="match">
-                        <div className="match-team">
-                            <div className="match-logo lakers">
-                                {team.abbreviation}
-                            </div>
-                            <strong>{team.name}</strong>
-                            <span>원정</span>
-                        </div>
-
-                        <div className="versus">VS</div>
-
-                        <div className="match-team">
-                            <div className="match-logo jazz">
-                                {nextGame.abbreviation}
-                            </div>
-                            <strong>{nextGame.opponent}</strong>
-                            <span>홈</span>
-                        </div>
-                    </div>
-                </section>
-
-                <section className="panel">
-                    <h3>시즌 진행률</h3>
-
-                    <h2 className="progress-number">
-                        {playedGames} / {team.totalGames} 경기
-                    </h2>
-
-                    <progress
-                        aria-label="시즌 진행률"
-                        value={playedGames}
-                        max={team.totalGames}
-                    />
-
-                    <p className="muted">정규시즌 진행 중</p>
-                </section>
-            </div>
-
+            {roster.loading && <p role="status">선수단을 불러오는 중입니다.</p>}
+            {roster.error && <p role="alert">{roster.error}</p>}
             <section className="panel next-action">
-                <div>
-                    <h3>다음 행동</h3>
-                    <p>경기를 시작하기 전에 선수단을 확인하세요.</p>
+                <h3>구단 관리</h3>
+                <div className="actions">
+                    <button className="secondary-button" onClick={() => setPage('players')}>선수단 확인</button>
+                    <button className="primary-button" onClick={() => setPage('trades')}>트레이드 열기</button>
                 </div>
-
-                <button
-                    className="primary-button"
-                    onClick={() => setPage('players')}
-                >
-                    선수단 확인
-                </button>
             </section>
-        </div>
+        </>
     )
 }
 

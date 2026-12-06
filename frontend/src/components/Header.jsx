@@ -1,42 +1,21 @@
-function Header({ team }) {
+function Header({ team, teams, setTeamId }) {
     return (
         <header className="top-header">
             <div className="team-info">
-                <div className="team-logo">
-                    {team.abbreviation}
-                </div>
-
+                <div className="team-logo">{team?.abbreviation ?? 'GM'}</div>
                 <div>
                     <span>현재 구단</span>
-                    <strong>{team.name}</strong>
+                    <strong>{team?.name ?? 'NBA GM'}</strong>
                 </div>
             </div>
-
-            <div className="header-stats">
-                <div>
-                    <span>시즌</span>
-                    <strong>{team.season}</strong>
-                </div>
-
-                <div>
-                    <span>게임 날짜</span>
-                    <strong>{team.date}</strong>
-                </div>
-
-                <div>
-                    <span>구단 성적</span>
-                    <strong>
-                        <span className="win">{team.wins}승</span>
-                        {' '}
-                        <span className="loss">{team.losses}패</span>
-                    </strong>
-                </div>
-
-                <div>
-                    <span>남은 샐러리캡</span>
-                    <strong>${team.salaryCap.toLocaleString('en-US')}</strong>
-                </div>
-            </div>
+            {team && (
+                <label className="field">
+                    관리 구단
+                    <select value={team.id} onChange={event => setTeamId(Number(event.target.value))}>
+                        {teams.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                    </select>
+                </label>
+            )}
         </header>
     )
 }
