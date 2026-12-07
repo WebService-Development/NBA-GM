@@ -8,9 +8,15 @@ import com.nbagm.entity.Team;
 import com.nbagm.exception.NotFoundException;
 import com.nbagm.repository.PlayerRepository;
 import com.nbagm.repository.TeamRepository;
+import jakarta.persistence.criteria.Predicate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional(readOnly = true)
@@ -18,14 +24,12 @@ public class PlayerService {
 
     private final PlayerRepository playerRepository;
     private final TeamRepository teamRepository;
+    private final PlayerNameAliases aliases;
 
-    public PlayerService(PlayerRepository playerRepository, TeamRepository teamRepository) {
+    public PlayerService(PlayerRepository playerRepository, TeamRepository teamRepository, PlayerNameAliases aliases) {
         this.playerRepository = playerRepository;
         this.teamRepository = teamRepository;
-    }
-
-    public List<PlayerResponse> findAll() {
-        return toResponses(playerRepository.findAll());
+        this.aliases = aliases;
     }
 
     public PlayerResponse findById(Long id) {
@@ -37,21 +41,38 @@ public class PlayerService {
         return toResponses(playerRepository.findByTeamId(teamId));
     }
 
-    public List<PlayerResponse> search(String name, Position position) {
-        boolean hasName = name != null && !name.isBlank();
-        boolean hasPosition = position != null;
-
-        List<Player> players;
-        if (hasName && hasPosition) {
-            players = playerRepository.findByNameContainingAndPosition(name.trim(), position);
-        } else if (hasName) {
-            players = playerRepository.findByNameContaining(name.trim());
-        } else if (hasPosition) {
-            players = playerRepository.findByPosition(position);
-        } else {
-            players = playerRepository.findAll();
-        }
+    public List<PlayerResponse> search(String name, Position position, Long teamId, String sort, String direction) {
+        String query = name == null ? "" : name.strip().toLowerCase(Locale.ROOT);
+        String pattern = "%" + query.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        List<String> aliasNames = aliases.matchingNames(query);
+        List<Player> players = playerRepository.findAll((player, criteria, builder) -> {
+            List<Predicate> conditions = new ArrayList<>();
+            if (!query.isEmpty()) {
+                Predicate nameMatch = builder.like(builder.lower(player.get("name")), pattern, '!');
+                if (!aliasNames.isEmpty()) nameMatch = builder.or(nameMatch, player.get("name").in(aliasNames));
+                conditions.add(nameMatch);
+            }
+            if (position != null) conditions.add(builder.equal(player.get("position"), position));
+            if (teamId != null) conditions.add(builder.equal(player.get("team").get("id"), teamId));
+            return builder.and(conditions.toArray(Predicate[]::new));
+        }, playerOrder(sort, direction));
         return toResponses(players);
+    }
+
+    private static Sort playerOrder(String requestedSort, String requestedDirection) {
+        String sort = requestedSort == null ? "id" : requestedSort.strip().toLowerCase(Locale.ROOT);
+        if (!List.of("id", "name", "rating", "potential", "salary", "age").contains(sort)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "지원하지 않는 선수 정렬 기준입니다.");
+        }
+        Sort.Direction defaultDirection = switch (sort) {
+            case "rating", "potential", "salary" -> Sort.Direction.DESC;
+            default -> Sort.Direction.ASC;
+        };
+        Sort.Direction direction = requestedDirection == null ? defaultDirection
+                : Sort.Direction.fromOptionalString(requestedDirection.strip()).orElseThrow(
+                        () -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "정렬 방향은 asc 또는 desc여야 합니다."));
+        Sort order = Sort.by(direction, sort);
+        return sort.equals("id") ? order : order.and(Sort.by("id"));
     }
 
     @Transactional

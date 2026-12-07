@@ -19,8 +19,12 @@ public class PlayerController {
     }
 
     @GetMapping
-    public List<PlayerResponse> findAll() {
-        return playerService.findAll();
+    public List<PlayerResponse> findAll(@RequestParam(required = false) String name,
+                                        @RequestParam(required = false) Position position,
+                                        @RequestParam(required = false) Long teamId,
+                                        @RequestParam(required = false) String sort,
+                                        @RequestParam(required = false) String direction) {
+        return playerService.search(name, position, teamId, sort, direction);
     }
 
     @GetMapping("/{id}")
@@ -30,8 +34,11 @@ public class PlayerController {
 
     @GetMapping("/search")
     public List<PlayerResponse> search(@RequestParam(required = false) String name,
-                                       @RequestParam(required = false) Position position) {
-        return playerService.search(name, position);
+                                       @RequestParam(required = false) Position position,
+                                       @RequestParam(required = false) Long teamId,
+                                       @RequestParam(required = false) String sort,
+                                       @RequestParam(required = false) String direction) {
+        return findAll(name, position, teamId, sort, direction);
     }
 
     @PostMapping

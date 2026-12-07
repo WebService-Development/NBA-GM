@@ -275,6 +275,111 @@ progress {
     background: #ffc398;
 }
 
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.secondary-button,
+.field select {
+    padding: 10px 14px;
+    border: 1px solid #30394a;
+    border-radius: 7px;
+    background: #252d3a;
+    color: #e8ecf4;
+}
+
+.actions button:disabled {
+    opacity: .5;
+}
+
+.field {
+    display: grid;
+    gap: 6px;
+    color: #a5b0c3;
+    font-size: 14px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.trade-partner {
+    width: fit-content;
+    margin-bottom: 16px;
+}
+
+.trade-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.trade-roster,
+.trade-history,
+.trade-impacts {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.trade-roster {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.trade-roster li + li,
+.trade-history li + li {
+    border-top: 1px solid #30394a;
+}
+
+.trade-roster label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 4px;
+    cursor: pointer;
+}
+
+.trade-roster small {
+    display: block;
+    margin-top: 4px;
+    color: #a5b0c3;
+}
+
+.trade-roster strong {
+    overflow-wrap: anywhere;
+}
+
+.trade-history li {
+    padding: 10px 0;
+}
+
+.trade-history time {
+    margin-inline-start: 12px;
+    color: #a5b0c3;
+    font-size: 13px;
+}
+
+.trade-review {
+    margin-bottom: 16px;
+}
+
+.trade-review .actions,
+.trade-impacts {
+    margin-top: 12px;
+}
+
+.panel .win { color: #83d9ac; }
+.panel .loss, .feedback.error { color: #ff8998; }
+
+@media (max-width: 900px) {
+    .trade-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 .player-stats {
     grid-template-columns: repeat(3, 1fr);
 }
