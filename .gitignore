@@ -75,3 +75,4 @@ venv/
 
 # ===== Team logos (NBA trademarks, local only) =====
 backend/logos/
+backend/uploads/
