@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -45,6 +46,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleTooLarge(MaxUploadSizeExceededException e) {
         return error(HttpStatus.PAYLOAD_TOO_LARGE, "파일은 2MB 이하만 올릴 수 있습니다.");
+    }
+
+    // 본문이 잘린 multipart 등 파일 요청 자체가 깨진 경우 (크기 초과는 위에서 따로 처리)
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ErrorResponse> handleBadMultipart(MultipartException e) {
+        return error(HttpStatus.BAD_REQUEST, "파일 업로드 요청 형식이 올바르지 않습니다.");
     }
 
     @ExceptionHandler(MissingServletRequestPartException.class)
