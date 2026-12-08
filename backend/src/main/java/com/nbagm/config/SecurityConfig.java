@@ -28,8 +28,6 @@ public class SecurityConfig {
                                                    JsonAuthenticationEntryPoint authenticationEntryPoint,
                                                    JsonAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
-                // 세션 쿠키는 브라우저가 자동으로 보내므로 CSRF 토큰을 헤더로 한 번 더 확인한다.
-                // XSRF-TOKEN 쿠키 발급(JS에서 읽을 수 있게 HttpOnly 아님) + X-XSRF-TOKEN 헤더 검증
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
@@ -39,11 +37,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login").permitAll()
                         .requestMatchers("/api/auth/me").authenticated()
-                        // 조회는 누구나
                         .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
-                        // 선수 등록·수정·삭제는 관리자만
                         .requestMatchers("/api/players/**").hasRole("ADMIN")
-                        // 경기 진행, 트레이드 등 나머지 쓰기는 로그인한 사용자
                         .anyRequest().authenticated())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)

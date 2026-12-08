@@ -12,7 +12,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-// NBA_ADMIN_PASSWORD가 있을 때만, 같은 아이디가 없으면 관리자 계정을 만든다
 @Component
 public class AdminAccountInitializer implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(AdminAccountInitializer.class);

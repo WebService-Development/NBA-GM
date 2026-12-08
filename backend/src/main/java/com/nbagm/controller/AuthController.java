@@ -21,7 +21,6 @@ public class AuthController {
         this.authService = authService;
     }
 
-    // XSRF-TOKEN 쿠키 발급용. 앱 시작 시, 로그인·로그아웃 뒤에 한 번 호출한다.
     @GetMapping("/csrf")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void csrf(CsrfToken token) {

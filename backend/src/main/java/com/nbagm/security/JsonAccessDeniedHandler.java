@@ -12,7 +12,6 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.stereotype.Component;
 
-// 권한 부족 또는 CSRF 토큰 오류 → 403
 @Component
 public class JsonAccessDeniedHandler implements AccessDeniedHandler {
     private final ObjectMapper objectMapper;

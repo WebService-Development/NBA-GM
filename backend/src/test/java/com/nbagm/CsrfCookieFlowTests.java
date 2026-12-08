@@ -23,8 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
-// 브라우저와 같은 실제 흐름(쿠키 -> 헤더)을 확인한다.
-// 다른 테스트의 csrf()가 CSRF 저장소를 테스트용으로 바꿔 두기 때문에 새 컨텍스트에서 실행한다.
+// 다른 테스트의 csrf()가 CSRF 저장소를 바꿔 두므로 새 컨텍스트에서 실행
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
@@ -43,7 +42,6 @@ class CsrfCookieFlowTests {
 
     @Test
     void signupLoginMeLogoutWithCsrfCookie() throws Exception {
-        // 브라우저처럼: 쿠키로 받은 CSRF 토큰을 헤더에 담아 보낸다
         Cookie xsrf = mvc.perform(get("/api/auth/csrf")).andExpect(status().isNoContent())
                 .andReturn().getResponse().getCookie("XSRF-TOKEN");
         assertThat(xsrf).isNotNull();
@@ -70,7 +68,6 @@ class CsrfCookieFlowTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("gm_tester"));
 
-        // 로그인한 사용자는 경기를 진행할 수 있다
         mvc.perform(post("/api/games").session(session).cookie(xsrf).header("X-XSRF-TOKEN", xsrf.getValue())
                         .contentType(MediaType.APPLICATION_JSON).content(GAME))
                 .andExpect(status().isCreated());
@@ -107,18 +104,15 @@ class CsrfCookieFlowTests {
         signup(xsrf, "csrf_user", "password123");
         MockHttpSession session = login(xsrf, "csrf_user", "password123");
 
-        // 쿠키는 있지만 헤더가 없거나 다른 값
         mvc.perform(post("/api/games").session(session).cookie(xsrf).contentType(MediaType.APPLICATION_JSON).content(GAME))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/games").session(session).cookie(xsrf).header("X-XSRF-TOKEN", "forged")
                         .contentType(MediaType.APPLICATION_JSON).content(GAME))
                 .andExpect(status().isForbidden());
-        // 다른 브라우저에서 받은 토큰을 헤더에만 넣은 경우 (쿠키와 불일치)
         Cookie other = csrfCookie();
         mvc.perform(post("/api/games").session(session).cookie(xsrf).header("X-XSRF-TOKEN", other.getValue())
                         .contentType(MediaType.APPLICATION_JSON).content(GAME))
                 .andExpect(status().isForbidden());
-        // 로그아웃도 토큰 없이는 안 된다
         mvc.perform(post("/api/auth/logout").session(session).cookie(xsrf)).andExpect(status().isForbidden());
         mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isOk());
     }

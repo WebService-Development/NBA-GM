@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-@WithMockUser(roles = "ADMIN") // 선수 등록·수정·삭제까지 호출하므로 관리자
+@WithMockUser(roles = "ADMIN")
 class TradeAndPlayerSearchTests {
     @Autowired
     private MockMvc mvc;

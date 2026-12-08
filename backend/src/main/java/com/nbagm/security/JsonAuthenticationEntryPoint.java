@@ -11,7 +11,6 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 
-// 로그인하지 않은 요청 → 401 (로그인 페이지로 리다이렉트하지 않고 JSON으로 응답)
 @Component
 public class JsonAuthenticationEntryPoint implements AuthenticationEntryPoint {
     private final ObjectMapper objectMapper;
