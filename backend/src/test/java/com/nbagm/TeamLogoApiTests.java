@@ -3,7 +3,11 @@ package com.nbagm;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -32,10 +36,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.support.TransactionTemplate;
 
-// 업로드 후 커밋 시점의 파일 정리까지 확인해야 해서 @Transactional 없이 실행하고 직접 정리한다
+// 업로드·다운로드. 커밋 시점의 파일 정리까지 확인해야 해서 @Transactional 없이 실행하고 직접 정리한다
 @SpringBootTest
 @AutoConfigureMockMvc
-class TeamLogoUploadTests {
+class TeamLogoApiTests {
     private static final byte[] PNG = realPng();
     private static final RequestPostProcessor ADMIN = user("admin").roles("ADMIN");
 
@@ -141,6 +145,85 @@ class TeamLogoUploadTests {
         mvc.perform(multipart("/api/teams/{id}/logo", 1).file(png("x.png")).with(ADMIN))
                 .andExpect(status().isForbidden());
         assertThat(fileCount()).isZero();
+    }
+
+    @Test
+    void anyoneCanDownloadUploadedLogo() throws Exception {
+        upload(1, "hawks.png");
+        mvc.perform(get("/api/teams/{id}/logo", 1))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"))
+                .andExpect(content().bytes(PNG))
+                .andExpect(header().string("Content-Disposition", "inline; filename=\"hawks.png\""))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+        mvc.perform(get("/api/teams/{id}/logo", 1).param("download", "true"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("attachment;")));
+        mvc.perform(get("/api/teams"))
+                .andExpect(jsonPath("$[0].logoUrl").value("/api/teams/1/logo"))
+                .andExpect(jsonPath("$[1].logoUrl").doesNotExist());
+    }
+
+    @Test
+    void koreanFileNameIsEncoded() throws Exception {
+        upload(1, "애틀랜타.png");
+        mvc.perform(get("/api/teams/{id}/logo", 1).param("download", "true"))
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("filename*=UTF-8''")));
+    }
+
+    @Test
+    void controlCharactersInFileNameAreReplaced() throws Exception {
+        mvc.perform(multipart("/api/teams/{id}/logo", 1).file(png("a\r\nSet-Cookie: x\".png")).with(ADMIN).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.originalName").value("a__Set-Cookie: x_.png"));
+    }
+
+    @Test
+    void unchangedLogoReturns304() throws Exception {
+        upload(1, "hawks.png");
+        String etag = mvc.perform(get("/api/teams/{id}/logo", 1)).andReturn().getResponse().getHeader("ETag");
+        mvc.perform(get("/api/teams/{id}/logo", 1).header("If-None-Match", etag))
+                .andExpect(status().isNotModified())
+                .andExpect(header().string("Cache-Control", "no-cache"))
+                .andExpect(header().string("ETag", etag));
+    }
+
+    @Test
+    void missingLogoReturns404() throws Exception {
+        mvc.perform(get("/api/teams/{id}/logo", 1))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("등록된 로고가 없습니다."));
+        mvc.perform(get("/api/teams/{id}/logo", 9999))
+                .andExpect(status().isNotFound());
+
+        upload(1, "hawks.png");
+        Files.delete(uploadDir.resolve(logoOf(1L).getStoredName()));
+        mvc.perform(get("/api/teams/{id}/logo", 1))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("로고 파일을 찾을 수 없습니다."));
+    }
+
+    @Test
+    void adminDeletesLogoFromDbAndStorage() throws Exception {
+        upload(1, "hawks.png");
+        String stored = logoOf(1L).getStoredName();
+
+        mvc.perform(delete("/api/teams/{id}/logo", 1).with(user("u").roles("USER")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/teams/{id}/logo", 1).with(ADMIN).with(csrf()))
+                .andExpect(status().isNoContent());
+
+        assertThat(storedFileRepository.count()).isZero();
+        assertThat(Files.exists(uploadDir.resolve(stored))).isFalse();
+        mvc.perform(get("/api/teams/{id}/logo", 1)).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/teams/{id}/logo", 1).with(ADMIN).with(csrf()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("등록된 로고가 없습니다."));
+    }
+
+    private void upload(long teamId, String name) throws Exception {
+        mvc.perform(multipart("/api/teams/{id}/logo", teamId).file(png(name)).with(ADMIN).with(csrf()))
+                .andExpect(status().isOk());
     }
 
     private static byte[] realPng() {
