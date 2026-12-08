@@ -37,7 +37,7 @@ class IntegrationScenarioTests {
     @Autowired
     private EntityManager entityManager;
 
-    /** 요청 사이의 트랜잭션 경계를 흉내 낸다 (테스트 전체가 한 트랜잭션이라 1차 캐시를 비워 줘야 실제와 같다). */
+    // 요청마다 영속성 컨텍스트 분리
     private void newRequest() {
         entityManager.flush();
         entityManager.clear();
@@ -45,14 +45,13 @@ class IntegrationScenarioTests {
 
     @Test
     void tradedPlayerIsRecordedForNewTeamInSubsequentGame() throws Exception {
-        // 가치 규칙을 통과하는 교환 (TradeAndPlayerSearchTests와 같은 조합)
         JsonNode outgoing = player("Mike Muscala");
         JsonNode incoming = player("Alex Len");
         long from = outgoing.get("teamId").asLong();
         long to = incoming.get("teamId").asLong();
         long opponent = teamId("BOS");
 
-        // 가치 차이가 큰 거래는 409로 거절된다
+        // 가치 차이가 큰 거래는 409
         mvc.perform(post("/api/trades").contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsBytes(new TradeRequest(from, to,
                                 List.of(player("LeBron James").get("id").asLong()), List.of(incoming.get("id").asLong())))))
@@ -69,7 +68,7 @@ class IntegrationScenarioTests {
         JsonNode toGame = read(play(to, opponent, 32L).andExpect(status().isCreated()));
         assertThat(line(toGame.get("homeStats"), "Alex Len")).isNull();
 
-        // 경기 기록에는 경기 시점의 현재 소속 선수만 나온다
+        // 경기 기록에는 현재 소속 선수만
         assertOnlyCurrentRoster(fromGame.get("homeStats"), from);
         assertOnlyCurrentRoster(toGame.get("homeStats"), to);
         JsonNode movedLine = line(toGame.get("homeStats"), "Mike Muscala");
@@ -181,7 +180,7 @@ class IntegrationScenarioTests {
         mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").isNotEmpty());
-        // 존재하지 않는 id는 음수여도 기존 /api/players/{id}와 같이 404
+        // 없는 id는 404
         mvc.perform(get("/api/games/{id}", -1))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").isNotEmpty());

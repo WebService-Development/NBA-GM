@@ -51,7 +51,7 @@ class GameApiTests {
         assertThat(played.get("homeStats")).hasSize(8);
         played.get("homeStats").forEach(stat -> assertThat(stat.get("teamId").asLong()).isEqualTo(lakers));
 
-        // 조회 결과가 진행 결과와 같다 (DB에서 다시 읽도록 영속성 컨텍스트를 비운다)
+        // 조회 결과 = 진행 결과
         newRequest();
         long id = game.get("id").asLong();
         JsonNode detail = read(mvc.perform(get("/api/games/{id}", id)).andExpect(status().isOk()));
@@ -93,7 +93,7 @@ class GameApiTests {
         JsonNode muscalaLine = line(played.get("homeStats"), "Mike Muscala");
         newRequest();
 
-        // 트레이드 후에도 그 경기의 기록은 경기 당시 팀(레이커스)으로 남는다
+        // 트레이드 후에도 경기 당시 팀으로 남음
         mvc.perform(post("/api/trades").contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsBytes(new TradeRequest(lakers, hawks,
                                 List.of(muscala.get("id").asLong()), List.of(len.get("id").asLong())))))
@@ -104,7 +104,7 @@ class GameApiTests {
             assertThat(line(afterTrade.get("homeStats"), "Mike Muscala").get("teamId").asLong()).isEqualTo(lakers);
         }
 
-        // 기록이 있는 선수를 삭제해도 기록(이름 포함)은 남는다
+        // 선수 삭제 후에도 기록 유지
         JsonNode lebron = player("LeBron James");
         mvc.perform(delete("/api/players/{id}", lebron.get("id").asLong())).andExpect(status().isNoContent());
         newRequest();
@@ -114,7 +114,7 @@ class GameApiTests {
         assertThat(lebronLine.get("playerId").isNull()).isTrue();
     }
 
-    /** 실제 요청처럼 트랜잭션 경계를 흉내 낸다: 쓰기를 DB에 반영하고 1차 캐시를 비운다. */
+    // 요청마다 영속성 컨텍스트 분리
     private void newRequest() {
         entityManager.flush();
         entityManager.clear();

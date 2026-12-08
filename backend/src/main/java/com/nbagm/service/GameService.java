@@ -48,14 +48,13 @@ public class GameService {
         this.engine = engine;
     }
 
-    /** 경기 한 판을 진행하고 결과와 선수 기록을 저장한다. */
     @Transactional
     public GameDetailResponse play(GameRequest request) {
         if (request.homeTeamId().equals(request.awayTeamId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "같은 팀끼리는 경기할 수 없습니다.");
         }
         List<Long> teamIds = List.of(request.homeTeamId(), request.awayTeamId());
-        // 트레이드와 같은 잠금을 걸어, 경기 계산 중에 선수단이 바뀌지 않게 한다.
+        // 트레이드와 같은 순서로 팀, 선수 잠금
         List<Team> teams = teamRepository.lockTradeTeams(teamIds);
         if (teams.size() != 2) {
             throw new NotFoundException("구단을 찾을 수 없습니다.");
@@ -63,7 +62,6 @@ public class GameService {
         Team home = pick(teams, request.homeTeamId());
         Team away = pick(teams, request.awayTeamId());
 
-        // 선수 행도 잠가서, 계산하는 동안 선수 수정·삭제가 끼어들어 기록과 어긋나지 않게 한다.
         List<Player> players = playerRepository.lockTradeRosters(teamIds);
         SimulationTeam homeInput = simulationTeam(home, players);
         SimulationTeam awayInput = simulationTeam(away, players);

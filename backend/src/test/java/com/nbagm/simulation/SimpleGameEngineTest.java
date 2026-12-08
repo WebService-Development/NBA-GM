@@ -40,7 +40,7 @@ class SimpleGameEngineTest {
 
     @Test
     void strongerTeamUsuallyButNotAlwaysWins() {
-        // 상위 8명 평균이 약 5 차이 나는 두 팀 (중립 효과를 보려고 홈/원정을 번갈아 둔다)
+        // 전력 차 약 5, 홈/원정 번갈아
         SimulationTeam strong = team(1L, 82, 15);
         SimulationTeam weak = team(2L, 77, 15);
         int strongWins = 0;
@@ -119,7 +119,6 @@ class SimpleGameEngineTest {
                 .isLessThan(game.homeScore());
     }
 
-    /** 평균 능력치 average 근처로 count명 (±6 범위로 고르게 퍼뜨림) */
     private static SimulationTeam team(Long teamId, int average, int count) {
         List<SimulationPlayer> players = new ArrayList<>();
         for (int i = 0; i < count; i++) {

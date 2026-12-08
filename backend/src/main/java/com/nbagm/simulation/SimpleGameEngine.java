@@ -9,17 +9,6 @@ import java.util.SplittableRandom;
 import java.util.random.RandomGenerator;
 import org.springframework.stereotype.Component;
 
-/**
- * 종합 능력치(rating) 하나로 경기를 계산하는 MVP 엔진.
- *
- * <ol>
- *   <li>팀 전력: 능력치 상위 8명의 가중 평균 (주전 5명 1.0, 벤치 3명 0.5)</li>
- *   <li>기대 점수 차: (홈 전력 - 원정 전력 + 홈 이점) × MARGIN_PER_RATING</li>
- *   <li>점수: 110 ± 기대 점수 차의 절반 + 정규분포 노이즈, 동점이면 연장</li>
- *   <li>선수 기록: 팀 득점·리바운드·어시스트를 출전 시간과 능력치·포지션 비율로 나눈다</li>
- * </ol>
- * 같은 seed면 항상 같은 결과가 나온다.
- */
 @Component
 public class SimpleGameEngine implements GameEngine {
     public static final int ROTATION_SIZE = 8;
@@ -31,14 +20,13 @@ public class SimpleGameEngine implements GameEngine {
     static final double SCORE_NOISE = 8;
     static final int MAX_OVERTIMES = 10;
 
-    /** 로테이션 8명의 기본 출전 시간(분). 합계 240 = 48분 × 5명. */
+    // 로테이션 8명 출전 시간 (합계 240분)
     private static final int[] MINUTES = {36, 34, 33, 32, 30, 28, 24, 23};
     private static final int OVERTIME_MINUTES = 5;
 
     @Override
     public SimulatedGame play(SimulationTeam home, SimulationTeam away, long seed) {
-        // java.util.Random은 연속된 seed(1, 2, 3…)의 첫 값들이 서로 비슷하게 나와 결과가 한쪽으로 쏠린다.
-        // SplittableRandom은 seed를 섞어 쓰므로 연속 seed에서도 고르게 분포한다.
+        // Random은 연속된 seed에서 결과가 한쪽으로 쏠려서 SplittableRandom 사용
         RandomGenerator random = new SplittableRandom(seed);
         List<SimulationPlayer> homeRotation = rotation(home);
         List<SimulationPlayer> awayRotation = rotation(away);
@@ -52,7 +40,7 @@ public class SimpleGameEngine implements GameEngine {
         int overtimes = 0;
         while (homeScore == awayScore) {
             overtimes++;
-            // 연장 5분은 정규 시간의 약 1/10. 마지막 연장에서는 무조건 승부를 낸다.
+            // 연장 5분
             homeScore += (int) Math.round(11 + margin / 20 + random.nextGaussian() * 3);
             awayScore += (int) Math.round(11 - margin / 20 + random.nextGaussian() * 3);
             if (homeScore == awayScore && overtimes >= MAX_OVERTIMES) {
@@ -67,7 +55,6 @@ public class SimpleGameEngine implements GameEngine {
                 overtimes, homeLines, awayLines);
     }
 
-    /** 능력치 내림차순, 같으면 id 오름차순으로 상위 8명. 순서가 결정적이어야 seed 재현이 된다. */
     static List<SimulationPlayer> rotation(SimulationTeam team) {
         if (team.players().size() < STARTERS) {
             throw new IllegalArgumentException("경기에 필요한 선수가 부족합니다. 최소 " + STARTERS + "명");
@@ -100,7 +87,7 @@ public class SimpleGameEngine implements GameEngine {
         double[] passing = new double[rotation.size()];
         for (int i = 0; i < rotation.size(); i++) {
             SimulationPlayer player = rotation.get(i);
-            double skill = Math.pow(Math.max(1, player.rating()) / 75.0, 3); // rating 0이어도 비율이 0이 되지 않게
+            double skill = Math.pow(Math.max(1, player.rating()) / 75.0, 3);
             double luck = Math.max(0.3, 1 + random.nextGaussian() * 0.25);
             scoring[i] = minutes[i] * skill * luck;
             boards[i] = minutes[i] * reboundWeight(player.position()) * Math.max(0.3, 1 + random.nextGaussian() * 0.3);
@@ -119,7 +106,6 @@ public class SimpleGameEngine implements GameEngine {
         return lines;
     }
 
-    /** 로테이션 인원에 맞춰 240분(+연장)을 나눈다. 8명 미만이면 남는 시간을 앞 선수부터 채운다. */
     static int[] minutes(int players, int overtimes) {
         int[] minutes = new int[players];
         int total = 240 + overtimes * OVERTIME_MINUTES * 5;
@@ -157,13 +143,12 @@ public class SimpleGameEngine implements GameEngine {
         };
     }
 
-    /** total을 비율대로 정수로 나눈다 (최대 나머지 방식). 합계가 정확히 total이 된다. */
+    // 비율대로 나누되 합계가 total과 같도록 (최대 나머지 방식)
     static int[] apportion(int total, double[] weights) {
         double sum = 0;
         for (double weight : weights) sum += weight;
         int[] result = new int[weights.length];
         if (!(sum > 0)) {
-            // 비율을 정할 수 없으면 고르게 나눈다
             return apportion(total, filled(weights.length));
         }
         double[] remainders = new double[weights.length];
