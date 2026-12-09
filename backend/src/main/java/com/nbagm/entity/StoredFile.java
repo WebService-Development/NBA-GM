@@ -3,7 +3,6 @@ package com.nbagm.entity;
 import jakarta.persistence.*;
 import java.time.Instant;
 
-// 파일 내용은 저장소 폴더에, 여기에는 파일을 찾고 설명하는 정보만 둔다
 @Entity
 public class StoredFile {
     @Id

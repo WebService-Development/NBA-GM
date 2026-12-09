@@ -36,7 +36,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.support.TransactionTemplate;
 
-// 업로드·다운로드. 커밋 시점의 파일 정리까지 확인해야 해서 @Transactional 없이 실행하고 직접 정리한다
 @SpringBootTest
 @AutoConfigureMockMvc
 class TeamLogoApiTests {
@@ -107,7 +106,6 @@ class TeamLogoApiTests {
         mvc.perform(multipart("/api/teams/{id}/logo", 1).file(fake).with(ADMIN).with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("PNG 또는 JPG 이미지만 올릴 수 있습니다."));
-        // PNG 헤더 뒤에 스크립트를 붙인 가짜 이미지
         byte[] disguised = new byte[]{(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', '<', 's', 'c', 'r', 'i', 'p', 't', '>'};
         mvc.perform(multipart("/api/teams/{id}/logo", 1).file(new MockMultipartFile("file", "x.png", "image/png", disguised))
                         .with(ADMIN).with(csrf()))

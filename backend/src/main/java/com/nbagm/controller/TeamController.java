@@ -48,7 +48,6 @@ public class TeamController {
         return teamLogoService.upload(id, file);
     }
 
-    // 기본은 화면에 바로 표시(inline), download=true면 원래 파일 이름으로 저장(attachment)
     @GetMapping("/{id}/logo")
     public ResponseEntity<Resource> downloadLogo(@PathVariable Long id,
                                                  @RequestParam(defaultValue = "false") boolean download,
@@ -63,7 +62,6 @@ public class TeamController {
         }
         ContentDisposition.Builder builder = download ? ContentDisposition.attachment() : ContentDisposition.inline();
         String name = logo.originalName();
-        // 한글 등 ASCII가 아닌 이름만 filename*=UTF-8''... 형식으로 인코딩한다
         ContentDisposition disposition = (StandardCharsets.US_ASCII.newEncoder().canEncode(name)
                 ? builder.filename(name)
                 : builder.filename(name, StandardCharsets.UTF_8)).build();

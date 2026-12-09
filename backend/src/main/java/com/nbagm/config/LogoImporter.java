@@ -17,8 +17,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
-// 시드 데이터처럼 처음 한 번만: 등록된 로고가 하나도 없을 때 폴더의 ATL.png 같은 파일을 팀 로고로 등록한다.
-// 그래서 관리자가 지운 로고는 재시작해도 다시 생기지 않는다.
 @Component
 public class LogoImporter {
     private static final Logger log = LoggerFactory.getLogger(LogoImporter.class);
@@ -52,7 +50,6 @@ public class LogoImporter {
         log.info("팀 로고 {}개를 등록했습니다. ({})", imported, dir);
     }
 
-    // 확장자별 후보를 차례로 시도해서, 깨진 파일이 있어도 다음 후보를 쓴다
     private boolean importFor(Team team, Path dir) {
         for (String extension : EXTENSIONS) {
             Path file = dir.resolve(team.getAbbreviation() + extension);

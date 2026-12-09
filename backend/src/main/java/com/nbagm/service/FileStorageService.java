@@ -31,7 +31,6 @@ public class FileStorageService {
         log.info("업로드 파일 저장 폴더: {}", root);
     }
 
-    /** 이미지를 저장소에 저장하고, 아직 DB에 저장하지 않은 메타데이터를 돌려준다. */
     public StoredFile storeImage(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "파일을 첨부해 주세요.");
@@ -43,7 +42,6 @@ public class FileStorageService {
         if (bytes == null || bytes.length == 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "파일을 첨부해 주세요.");
         }
-        // 클라이언트가 보낸 Content-Type은 바꿔 보낼 수 있어서 파일 내용으로 형식을 판단한다
         String contentType;
         String extension;
         if (startsWith(bytes, PNG)) {
@@ -93,7 +91,6 @@ public class FileStorageService {
         }
     }
 
-    // 헤더만 이미지처럼 꾸민 파일을 막기 위해 실제로 이미지로 읽히는지 확인한다
     private static boolean isDecodableImage(byte[] bytes) {
         try {
             return ImageIO.read(new ByteArrayInputStream(bytes)) != null;
@@ -106,13 +103,11 @@ public class FileStorageService {
         return data.length >= prefix.length && Arrays.equals(data, 0, prefix.length, prefix, 0, prefix.length);
     }
 
-    // 원래 이름은 기록용으로만 쓴다. 경로 부분을 떼고 길이를 제한한다.
     private static String originalName(String filename) {
         String name = StringUtils.getFilename(StringUtils.cleanPath(String.valueOf(filename)));
         if (!StringUtils.hasText(name) || "null".equals(name)) {
             return "logo";
         }
-        // 다운로드 응답 헤더에 들어가므로 줄바꿈 같은 제어 문자와 따옴표는 바꿔 둔다
         name = name.replaceAll("[\\p{Cntrl}\"\\\\]", "_");
         return name.length() > 255 ? name.substring(name.length() - 255) : name;
     }

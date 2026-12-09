@@ -78,14 +78,12 @@ class LogoImporterTests {
     void importsOnceOnFirstStartAndRespectsDeletedLogos() throws IOException {
         cleanUp();
         importer.importLogos();
-        // 깨진 CHI.png는 건너뛰고, 깨진 DAL.png 대신 DAL.jpg를 쓴다. 없는 팀(XYZ)은 무시한다.
         Map<String, StoredFile> logos = logos();
         assertThat(logos).containsOnlyKeys("ATL", "BOS", "DAL");
         assertThat(logos.get("ATL").getContentType()).isEqualTo("image/png");
         assertThat(logos.get("DAL").getOriginalName()).isEqualTo("DAL.jpg");
         assertThat(Files.exists(UPLOAD_DIR.resolve(logos.get("ATL").getStoredName()))).isTrue();
 
-        // 로고가 하나라도 있으면 다시 실행해도 아무것도 하지 않는다 (지운 로고가 되살아나지 않음)
         Long atl = teamRepository.findAll().stream().filter(t -> t.getAbbreviation().equals("ATL")).findFirst().orElseThrow().getId();
         teamLogoService.delete(atl);
         importer.importLogos();
