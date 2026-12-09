@@ -6,6 +6,7 @@ import {
   conferences, DateFilter, decimal, EmptyRow, Panel, percentage, phases,
   RequestState, seasonLabel, Table, useResource,
 } from './common.jsx';
+import TeamLogo, { useTeamLogos } from '../../components/TeamLogo.jsx';
 import { PlayoffTable } from './PlayoffsPage.jsx';
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -42,6 +43,7 @@ export function DashboardPage({ game, dashboard, finances, club }) {
 }
 
 function StandingsTables({ standings, team, club }) {
+  const logoOf = useTeamLogos();
   const columns = ['순위', '구단', '승', '패', '승률', '득실차', '홈 전적', '원정 전적', '컨퍼런스 전적'];
   return Object.entries(standings).map(([conference, rows]) => (
     <section className="conference-table" key={conference}>
@@ -49,7 +51,7 @@ function StandingsTables({ standings, team, club }) {
       <Table label={conferences[conference] + ' 순위'} headings={columns}>
         {rows.map(entry => <tr className={entry.teamCode === team ? 'owned-standing' : undefined} key={entry.teamCode}>
           <td>{entry.rank}</td>
-          <th scope="row">{club(entry.teamCode)}{entry.teamCode === team && <span className="muted"> · 내 구단</span>}</th>
+          <th scope="row"><TeamLogo className="standing-logo" src={logoOf(entry.teamCode)} code="" />{club(entry.teamCode)}{entry.teamCode === team && <span className="muted"> · 내 구단</span>}</th>
           <td>{entry.wins}</td><td>{entry.losses}</td><td>{percentage(entry.winPercentage)}</td>
           <td>{entry.pointDifferential > 0 ? '+' : ''}{entry.pointDifferential}</td>
           <td>{entry.homeWins}–{entry.homeLosses}</td><td>{entry.awayWins}–{entry.awayLosses}</td>

@@ -557,3 +557,14 @@ td small {
         height: 58px;
     }
 }
+
+.team-logo.has-logo {
+    background: #f3f4f6;
+    padding: 5px;
+}
+
+.team-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
