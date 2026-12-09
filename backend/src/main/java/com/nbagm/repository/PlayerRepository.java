@@ -21,6 +21,8 @@ public interface PlayerRepository extends JpaRepository<Player, Long>, JpaSpecif
     @EntityGraph(attributePaths = "team")
     List<Player> findByTeamId(Long teamId);
 
+    long countByTeamId(Long teamId);
+
     List<Player> findByTeamIdInOrderByIdAsc(Collection<Long> teamIds);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
