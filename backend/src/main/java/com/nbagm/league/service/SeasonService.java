@@ -3,6 +3,9 @@ package com.nbagm.league.service;
 import com.nbagm.league.entity.*;
 import com.nbagm.league.repository.*;
 import com.nbagm.league.season.SeasonRules;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.FlushModeType;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +25,8 @@ public class SeasonService {
     private final StandingsService standings;
     private final List<SeasonEventHandler> eventHandlers;
     private final OffseasonRepository offseasons;
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public SeasonService(SaveGameRepository saves, ScheduledGameRepository schedule,
                          GameMatchRepository matches, SeasonTeamRepository seasonTeams,
@@ -181,7 +186,15 @@ public class SeasonService {
 
     private void simulateAndProcess(SaveGame save, ScheduledGame game) {
         if (game.isCompleted()) return;
-        GameMatch match = simulator.simulateScheduled(save, game);
+        FlushModeType previous = entityManager.getFlushMode();
+        entityManager.flush();
+        entityManager.setFlushMode(FlushModeType.COMMIT);
+        GameMatch match;
+        try {
+            match = simulator.simulateScheduled(save, game);
+        } finally {
+            entityManager.setFlushMode(previous);
+        }
         if (game.getMatchType() == MatchType.PLAYOFF) processPlayoffResult(save, game, match);
     }
 
