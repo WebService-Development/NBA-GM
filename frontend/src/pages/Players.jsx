@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { formatSalary, useResource } from '../api'
+import { playerName } from '../league/names'
 
 function Players({ team, teams, roster, revision }) {
     const [search, setSearch] = useState('')
@@ -64,7 +65,7 @@ function Players({ team, teams, roster, revision }) {
                     <tbody>
                         {results.data?.map(player => (
                             <tr key={player.id}>
-                                <td><strong>{player.name}</strong>{player.teamName && <small>{player.teamName}</small>}</td>
+                                <td><strong>{playerName(player)}</strong>{player.teamName && <small>{player.teamName}</small>}</td>
                                 <td>{player.position}</td>
                                 <td>{player.age}</td>
                                 <td><span className={player.rating >= 90 ? 'rating high' : 'rating'}>{player.rating}</span></td>

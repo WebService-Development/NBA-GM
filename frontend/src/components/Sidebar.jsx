@@ -27,6 +27,9 @@ function Sidebar({ page, setPage }) {
             >
                 트레이드
             </button>
+            <button type="button" onClick={() => setPage('league')}>
+                리그 모드
+            </button>
         </nav>
     )
 }

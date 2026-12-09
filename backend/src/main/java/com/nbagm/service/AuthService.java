@@ -1,5 +1,6 @@
 package com.nbagm.service;
 
+import com.nbagm.auth.AccountPasswordEncoder;
 import com.nbagm.dto.LoginRequest;
 import com.nbagm.dto.SignupRequest;
 import com.nbagm.dto.UserResponse;
@@ -48,6 +49,9 @@ public class AuthService {
 
     @Transactional
     public UserResponse signup(SignupRequest request) {
+        if (!AccountPasswordEncoder.fitsBcrypt(request.password())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호는 UTF-8 기준 72바이트 이하여야 합니다.");
+        }
         if (request.username().equalsIgnoreCase(adminUsername) || userRepository.existsByUsername(request.username())) {
             throw duplicate();
         }

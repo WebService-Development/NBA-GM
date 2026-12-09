@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { formatSalary, requestJson, useResource } from '../api'
+import { playerName } from '../league/names'
 
 function TradePlayers({ title, roster, selected, onChange, disabled }) {
     return (
@@ -15,7 +16,7 @@ function TradePlayers({ title, roster, selected, onChange, disabled }) {
                             <label>
                                 <input type="checkbox" checked={selected.includes(player.id)}
                                     onChange={() => onChange(player.id)} disabled={disabled} />
-                                <span><strong>{player.name}</strong><small>{player.position} · 능력치 {player.rating}</small></span>
+                                <span><strong>{playerName(player)}</strong><small>{player.position} · 능력치 {player.rating}</small></span>
                                 <span>{formatSalary(player.salary)}</span>
                             </label>
                         </li>
@@ -35,8 +36,8 @@ function TradeHistory({ entries, team }) {
         <ul className="trade-history">
             {entries.data.map(trade => {
                 const partnerName = trade.teamId === team.id ? trade.partnerTeamName : trade.teamName
-                const sent = trade.movements.filter(move => move.fromTeamId === team.id).map(move => move.playerName)
-                const received = trade.movements.filter(move => move.fromTeamId !== team.id).map(move => move.playerName)
+                const sent = trade.movements.filter(move => move.fromTeamId === team.id).map(playerName)
+                const received = trade.movements.filter(move => move.fromTeamId !== team.id).map(playerName)
                 return (
                     <li key={trade.id}>
                         <strong>{partnerName}</strong>
@@ -50,7 +51,7 @@ function TradeHistory({ entries, team }) {
     )
 }
 
-function Trades({ team, teams, roster, revision, refresh }) {
+function Trades({ team, teams, roster, revision, refresh, onSessionExpired }) {
     const [partnerId, setPartnerId] = useState('')
     const [outgoing, setOutgoing] = useState([])
     const [incoming, setIncoming] = useState([])
@@ -97,6 +98,7 @@ function Trades({ team, teams, roster, revision, refresh }) {
             }
         } catch (problem) {
             setError(problem.message)
+            if (problem.status === 401) onSessionExpired()
             if (problem.status === 409) refresh()
         } finally {
             setBusy(false)
@@ -104,6 +106,10 @@ function Trades({ team, teams, roster, revision, refresh }) {
     }
 
     const canSubmit = partner && selectedOutgoing.length > 0 && selectedIncoming.length > 0 && !busy
+
+    if (entries.status === 401) {
+        return <button className="primary-button" onClick={onSessionExpired}>다시 로그인</button>
+    }
 
     return (
         <>
