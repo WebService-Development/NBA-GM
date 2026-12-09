@@ -1,8 +1,10 @@
+import TeamLogo from './TeamLogo'
+
 function Header({ team, teams, setTeamId, account }) {
     return (
         <header className="top-header">
             <div className="team-info">
-                <div className="team-logo">{team?.abbreviation ?? 'GM'}</div>
+                <TeamLogo className="team-logo" src={team?.logoUrl} code={team?.abbreviation ?? 'GM'} />
                 <div>
                     <span>현재 구단</span>
                     <strong>{team?.name ?? 'NBA GM'}</strong>

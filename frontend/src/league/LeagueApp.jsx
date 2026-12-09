@@ -5,6 +5,7 @@ import { RosterPage } from './roster.jsx';
 import { Help, terms } from './ui.jsx';
 import { DashboardPage, LineupPage, GamesPage, SchedulePage, StandingsPage, PlayerStatsPage, ArchivesPage, FinalResultsPage, PlayoffsPage } from './competition/index.jsx';
 import { TradePage, FreeAgentsPage, FinancesPage, DraftPage, OffseasonPage } from './operations/index.jsx';
+import TeamLogo, { useTeamLogos } from '../components/TeamLogo.jsx';
 import './app.css';
 
 const groups = [
@@ -126,8 +127,9 @@ function Header({ game, dashboard, finances, club }) {
   const standing = Object.values(dashboard?.standings || {}).flat().find(row => row.teamCode === teamCode);
   const room = finances?.teams.find(item => item.teamCode === teamCode)?.budget.capRoom;
   const year = dashboard?.seasonEndYear;
+  const logoOf = useTeamLogos();
   return <header className="topbar">
-    <div className="club-lockup"><span className="club-avatar">{teamCode || 'GM'}</span><div>
+    <div className="club-lockup"><TeamLogo className="club-avatar" src={logoOf(teamCode)} code={teamCode || 'GM'} /><div>
       <small>현재 구단</small><strong>{teamCode ? club(teamCode) : '게임 선택'}</strong>
     </div></div>
     {game && <dl className="header-metrics">
