@@ -1,12 +1,24 @@
 import { useEffect, useState } from 'react'
 
-export async function requestJson(path, { body, signal } = {}) {
+function csrfToken() {
+    return document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)?.[1]
+}
+
+export async function requestJson(path, { body, signal, method } = {}) {
+    const httpMethod = method ?? (body ? 'POST' : 'GET')
+    const headers = {}
+    if (body) headers['Content-Type'] = 'application/json'
+    if (httpMethod !== 'GET') {
+        if (!csrfToken()) await fetch('/api/auth/csrf')
+        headers['X-XSRF-TOKEN'] = decodeURIComponent(csrfToken() ?? '')
+    }
     const response = await fetch(path, {
-        method: body ? 'POST' : 'GET',
-        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        method: httpMethod,
+        headers,
         body: body ? JSON.stringify(body) : undefined,
         signal
     })
+    if (response.status === 204) return null
     const data = await response.json().catch(() => null)
     if (!response.ok || data === null) {
         const error = new Error(data?.message || '서버 응답을 확인할 수 없습니다.')

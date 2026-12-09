@@ -1,6 +1,7 @@
 package com.nbagm;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@WithMockUser(roles = "ADMIN")
 class IntegrationScenarioTests {
     @Autowired
     private MockMvc mvc;
@@ -52,12 +55,12 @@ class IntegrationScenarioTests {
         long opponent = teamId("BOS");
 
         // 가치 차이가 큰 거래는 409
-        mvc.perform(post("/api/trades").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/trades").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsBytes(new TradeRequest(from, to,
                                 List.of(player("LeBron James").get("id").asLong()), List.of(incoming.get("id").asLong())))))
                 .andExpect(status().isConflict());
 
-        mvc.perform(post("/api/trades").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/trades").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsBytes(new TradeRequest(from, to,
                                 List.of(outgoing.get("id").asLong()), List.of(incoming.get("id").asLong())))))
                 .andExpect(status().isCreated());
@@ -89,7 +92,7 @@ class IntegrationScenarioTests {
     @Test
     void createdHighRatedPlayerEntersRotationAndShortRosterIsRejected() throws Exception {
         long lakers = teamId("LAL");
-        JsonNode created = read(mvc.perform(post("/api/players").contentType(MediaType.APPLICATION_JSON)
+        JsonNode created = read(mvc.perform(post("/api/players").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsBytes(new PlayerRequest(
                                 "Scenario Star", 22, com.nbagm.entity.Position.SG, 100, 100,
                                 1_000_000L, lakers))))
@@ -102,7 +105,7 @@ class IntegrationScenarioTests {
         JsonNode roster = read(mvc.perform(get("/api/players").param("teamId", String.valueOf(lakers)))
                 .andExpect(status().isOk()));
         for (int i = 0; i < roster.size() - 4; i++) {
-            mvc.perform(delete("/api/players/{id}", roster.get(i).get("id").asLong()))
+            mvc.perform(delete("/api/players/{id}", roster.get(i).get("id").asLong()).with(csrf()))
                     .andExpect(status().isNoContent());
         }
         newRequest();
@@ -121,7 +124,7 @@ class IntegrationScenarioTests {
                 .get(0);
         JsonNode before = read(play(lakers, celtics, 51L).andExpect(status().isCreated()));
 
-        mvc.perform(put("/api/players/{id}", lowestRated.get("id").asLong())
+        mvc.perform(put("/api/players/{id}", lowestRated.get("id").asLong()).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsBytes(new PlayerRequest(
                                 lowestRated.get("name").asText(), lowestRated.get("age").asInt(),
@@ -157,7 +160,7 @@ class IntegrationScenarioTests {
         JsonNode lebron = player("LeBron James");
         newRequest();
 
-        mvc.perform(delete("/api/players/{id}", lebron.get("id").asLong())).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/players/{id}", lebron.get("id").asLong()).with(csrf())).andExpect(status().isNoContent());
         newRequest();
         mvc.perform(get("/api/players/search").param("name", "LeBron James"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
@@ -177,7 +180,7 @@ class IntegrationScenarioTests {
         mvc.perform(get("/api/games/not-a-number"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").isNotEmpty());
-        mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(post("/api/games").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").isNotEmpty());
         // 없는 id는 404
@@ -190,7 +193,7 @@ class IntegrationScenarioTests {
     }
 
     private ResultActions play(long home, long away, long seed) throws Exception {
-        return mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON)
+        return mvc.perform(post("/api/games").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsBytes(new com.nbagm.dto.GameRequest(home, away, seed))));
     }
 

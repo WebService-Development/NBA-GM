@@ -1,6 +1,7 @@
 package com.nbagm;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -18,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@WithMockUser(roles = "ADMIN")
 class GameApiTests {
     @Autowired
     private MockMvc mvc;
@@ -94,7 +97,7 @@ class GameApiTests {
         newRequest();
 
         // 트레이드 후에도 경기 당시 팀으로 남음
-        mvc.perform(post("/api/trades").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/trades").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsBytes(new TradeRequest(lakers, hawks,
                                 List.of(muscala.get("id").asLong()), List.of(len.get("id").asLong())))))
                 .andExpect(status().isCreated());
@@ -106,7 +109,7 @@ class GameApiTests {
 
         // 선수 삭제 후에도 기록 유지
         JsonNode lebron = player("LeBron James");
-        mvc.perform(delete("/api/players/{id}", lebron.get("id").asLong())).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/players/{id}", lebron.get("id").asLong()).with(csrf())).andExpect(status().isNoContent());
         newRequest();
         JsonNode afterDelete = read(mvc.perform(get("/api/games/{id}", gameId)).andExpect(status().isOk()));
         JsonNode lebronLine = line(afterDelete.get("homeStats"), "LeBron James");
@@ -121,7 +124,7 @@ class GameApiTests {
     }
 
     private ResultActions play(GameRequest request) throws Exception {
-        return mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON)
+        return mvc.perform(post("/api/games").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsBytes(request)));
     }
 

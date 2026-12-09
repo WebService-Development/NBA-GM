@@ -1,5 +1,55 @@
 # NBA-GM
 
+## 로그인과 권한 (Spring Security)
+
+세션 기반 로그인이다. 로그인하면 서버가 `JSESSIONID` 쿠키를 발급하고, 이후 요청은 이 쿠키로 사용자를 확인한다.
+
+| 기능 | 비로그인 | USER | ADMIN |
+|---|:-:|:-:|:-:|
+| 조회 (GET) | O | O | O |
+| 경기 진행, 트레이드 | X (401) | O | O |
+| 선수 등록·수정·삭제 | X (401) | X (403) | O |
+
+- 회원가입으로 만든 계정은 모두 USER다.
+- ADMIN 계정은 환경변수로 만든다. `NBA_ADMIN_PASSWORD`를 지정하고 서버를 실행하면 `NBA_ADMIN_USERNAME`(기본 `admin`) 계정이 한 번 만들어진다.
+
+  ```bash
+  NBA_ADMIN_PASSWORD=원하는비밀번호 ./gradlew bootRun
+  ```
+
+### API
+
+| 요청 | 설명 |
+|---|---|
+| `GET /api/auth/csrf` | CSRF 토큰 쿠키(`XSRF-TOKEN`) 발급, 204 |
+| `POST /api/auth/signup` `{username, password}` | 회원가입, 201 `{id, username, role}` |
+| `POST /api/auth/login` `{username, password}` | 로그인, 200 `{id, username, role}` + 세션 쿠키 |
+| `GET /api/auth/me` | 현재 사용자, 비로그인이면 401 |
+| `POST /api/auth/logout` | 로그아웃, 204 |
+
+- 아이디는 영문·숫자·`_` 4~20자, 비밀번호는 8~64자. 비밀번호는 BCrypt로 저장한다.
+- 오류는 기존과 같은 `{status, message}` 형식이다. 401 로그인 필요, 403 권한 없음 또는 CSRF 토큰 오류, 409 아이디 중복.
+
+### CSRF
+
+세션 쿠키는 브라우저가 자동으로 보내기 때문에, 다른 사이트가 사용자 몰래 요청을 보내는 것(CSRF)을 막아야 한다.
+서버가 준 `XSRF-TOKEN` 쿠키 값을 쓰기 요청(POST/PUT/DELETE)의 `X-XSRF-TOKEN` 헤더에 담아 보내야 하고, 없거나 다르면 403이다.
+쿠키는 서버 응답마다 없으면 새로 실리므로 보통 첫 조회 요청 때 받는다. 아직 없으면 `GET /api/auth/csrf`를 먼저 호출한다.
+`frontend/src/api.js`의 `requestJson()`이 이 과정을 처리하므로, 화면 코드에서는 `requestJson('/api/auth/login', { body })`처럼 쓰면 된다.
+
+```js
+await fetch('/api/auth/csrf')   // 쿠키가 없을 때만
+const token = document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1]
+fetch('/api/games', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
+  body: JSON.stringify({ homeTeamId: 1, awayTeamId: 2 })
+})
+```
+
+- 프론트와 API는 같은 출처(`/api`)를 전제로 한다. 개발 중에는 Vite 프록시, 배포 때는 rewrite나 reverse proxy로 맞춘다.
+- Swagger UI(`/swagger-ui.html`)는 쿠키의 토큰을 자동으로 헤더에 넣어 준다.
+
 ## 데이터 출처
 
 초기 구단·선수 데이터(`backend/src/main/resources/seed/`)는 아래 공개 데이터를 `scripts/build_seed.py`로 가공해 만들었다. 능력치, 잠재력, 연봉은 원본에 없는 값으로, 스크립트가 기록을 바탕으로 계산한 게임용 수치다.
