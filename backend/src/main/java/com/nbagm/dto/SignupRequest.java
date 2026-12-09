@@ -10,6 +10,6 @@ public record SignupRequest(
         String username,
 
         @NotBlank
-        @Size(min = 8, max = 64, message = "8~64자여야 합니다.")
+        @Size(min = 6, max = 64, message = "6~64자여야 합니다.")
         String password
 ) {}

@@ -1,4 +1,4 @@
-function Header({ team, teams, setTeamId }) {
+function Header({ team, teams, setTeamId, account }) {
     return (
         <header className="top-header">
             <div className="team-info">
@@ -16,6 +16,7 @@ function Header({ team, teams, setTeamId }) {
                     </select>
                 </label>
             )}
+            {account}
         </header>
     )
 }

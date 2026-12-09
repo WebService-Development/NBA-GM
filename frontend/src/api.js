@@ -9,7 +9,7 @@ export async function requestJson(path, { body, signal, method } = {}) {
     const headers = {}
     if (body) headers['Content-Type'] = 'application/json'
     if (httpMethod !== 'GET') {
-        if (!csrfToken()) await fetch('/api/auth/csrf')
+        if (!csrfToken()) await fetch('/api/auth/csrf', { signal, cache: 'no-store' })
         headers['X-XSRF-TOKEN'] = decodeURIComponent(csrfToken() ?? '')
     }
     const response = await fetch(path, {
@@ -21,7 +21,7 @@ export async function requestJson(path, { body, signal, method } = {}) {
     if (response.status === 204) return null
     const data = await response.json().catch(() => null)
     if (!response.ok || data === null) {
-        const error = new Error(data?.message || '서버 응답을 확인할 수 없습니다.')
+        const error = new Error(data?.message || data?.detail || '서버 응답을 확인할 수 없습니다.')
         error.status = response.status
         throw error
     }
@@ -39,7 +39,7 @@ export function useResource(path, revision = 0) {
                 if (!controller.signal.aborted) setSnapshot({ path, revision, data })
             })
             .catch(error => {
-                if (!controller.signal.aborted) setSnapshot({ path, revision, error: error.message })
+                if (!controller.signal.aborted) setSnapshot({ path, revision, error: error.message, status: error.status })
             })
         return () => controller.abort()
     }, [path, revision])
