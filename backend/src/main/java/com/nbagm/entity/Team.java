@@ -18,6 +18,10 @@ public class Team {
     @Column(nullable = false, unique = true, length = 3)
     private String abbreviation;
 
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "logo_file_id")
+    private StoredFile logoFile;
+
     protected Team() {
     }
 
@@ -31,6 +35,9 @@ public class Team {
     public String getName() { return name; }
     public Conference getConference() { return conference; }
     public String getAbbreviation() { return abbreviation; }
+    public StoredFile getLogoFile() { return logoFile; }
 
-
+    public void changeLogo(StoredFile logoFile) {
+        this.logoFile = logoFile;
+    }
 }

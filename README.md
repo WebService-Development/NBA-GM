@@ -50,6 +50,20 @@ fetch('/api/games', {
 - 프론트와 API는 같은 출처(`/api`)를 전제로 한다. 개발 중에는 Vite 프록시, 배포 때는 rewrite나 reverse proxy로 맞춘다.
 - Swagger UI(`/swagger-ui.html`)는 쿠키의 토큰을 자동으로 헤더에 넣어 준다.
 
+## 팀 로고 (파일 업로드·다운로드)
+
+파일 내용은 서버 폴더(`NBA_UPLOAD_DIR`, 기본 `backend/uploads/`)에, 파일 정보(원래 이름, 저장 이름, 형식, 크기, 업로드 시각)는 DB `stored_file` 테이블에 저장한다. 팀은 `team.logo_file_id`로 자기 로고 파일을 가리킨다.
+
+| 요청 | 권한 | 설명 |
+|---|---|---|
+| `POST /api/teams/{id}/logo` (multipart, `file`) | ADMIN | 업로드·교체. PNG/JPG, 2MB 이하 |
+| `GET /api/teams/{id}/logo` | 누구나 | 이미지 표시. `?download=true`면 원래 이름으로 다운로드 |
+| `DELETE /api/teams/{id}/logo` | ADMIN | 삭제 |
+
+- 팀 목록(`GET /api/teams`)의 `logoUrl`이 있으면 그 주소를 이미지로 쓰고, `null`이면 약자를 표시한다.
+- 로고가 하나도 등록되지 않은 상태에서 서버를 시작하면 `NBA_LOGO_DIR`(기본 `backend/logos/`)의 `ATL.png`처럼 팀 약자 이름의 파일을 한 번 등록한다. 이후 관리자가 지운 로고는 다시 생기지 않는다.
+- 팀 로고는 각 구단의 상표라서 저장소에 포함하지 않는다. `backend/logos/`와 `backend/uploads/`는 커밋되지 않는다.
+
 ## 데이터 출처
 
 초기 구단·선수 데이터(`backend/src/main/resources/seed/`)는 아래 공개 데이터를 `scripts/build_seed.py`로 가공해 만들었다. 능력치, 잠재력, 연봉은 원본에 없는 값으로, 스크립트가 기록을 바탕으로 계산한 게임용 수치다.

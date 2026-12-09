@@ -39,6 +39,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/me", "/api/league/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
                         .requestMatchers("/api/players/**").hasRole("ADMIN")
+                        .requestMatchers("/api/teams/*/logo").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
