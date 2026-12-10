@@ -67,28 +67,23 @@ fetch('/api/games', {
 - 로고가 하나도 등록되지 않은 상태에서 서버를 시작하면 `NBA_LOGO_DIR`(기본 `backend/logos/`)의 `ATL.png`처럼 팀 약자 이름의 파일을 한 번 등록한다. 이후 관리자가 지운 로고는 다시 생기지 않는다.
 - 팀 로고는 각 구단의 상표라서 저장소에 포함하지 않는다. `backend/logos/`와 `backend/uploads/`는 커밋되지 않는다.
 
-## 배포 (Vercel + Render)
+## 배포 (Vercel + 한국 리전 서버)
 
-프론트는 Vercel, 백엔드는 Render(Docker), DB는 외부 MySQL 호환 DB를 쓴다. Vercel이 `/api` 요청을 Render로 넘기므로(`frontend/vercel.json`) 브라우저에서는 같은 출처라 세션 쿠키 로그인이 그대로 동작한다.
+프론트는 Vercel, 백엔드는 DB(학교 MariaDB)와 가까운 한국 리전 서버에서 Docker로 띄운다. 리그 진행은 요청 하나에 쿼리를 수천 번 보내므로 백엔드와 DB가 멀면(미국·유럽) 몇 분씩 걸린다.
+Vercel이 `/api` 요청을 백엔드로 넘기므로(`frontend/vercel.json`) 브라우저에서는 같은 출처라 세션 쿠키 로그인이 그대로 동작한다.
 
-| 서비스 | 설정 |
-|---|---|
-| Render (Web Service) | Root Directory `backend`, Runtime Docker (`backend/Dockerfile`) |
-| Vercel | Root Directory `frontend`. `vercel.json`의 rewrite 주소가 Render 서비스 주소와 같아야 한다 |
+`deploy/compose.yaml`은 백엔드와 Caddy(HTTPS 인증서 자동 발급)를 함께 띄운다. 업로드 파일은 Docker 볼륨에 남아 재시작해도 지워지지 않는다.
 
-Render 환경변수
-
-```
-NBA_DB_URL=jdbc:mariadb://<호스트>:<포트>/<DB이름>?sslMode=trust
-NBA_DB_USER=...
-NBA_DB_PASSWORD=...
-NBA_ADMIN_PASSWORD=...
-NBA_SESSION_COOKIE_SECURE=true
-SPRING_JPA_SHOW_SQL=false
+```bash
+git clone <저장소> && cd NBA-GM/deploy
+cp .env.example .env        # 값 채우기
+cp <로고 PNG들> logos/       # 선택, 첫 실행 때 한 번 자동 등록
+docker compose up -d --build
 ```
 
-- Render 무료 플랜은 재시작·재배포·슬립 때 업로드 파일이 지워진다. 시연 전에 `python3 scripts/upload_logos.py https://<배포주소>`로 `backend/logos/`의 로고를 다시 올린다.
-- 15분 동안 요청이 없으면 백엔드가 잠들고, 다시 깨는 데 1분 정도 걸린다.
+- `DOMAIN`은 서버 공인 IP의 점을 대시로 바꾼 `<1-2-3-4>.sslip.io`를 쓰면 도메인 없이 HTTPS 인증서를 받을 수 있다.
+- 서버 방화벽에서 80, 443 포트를 연다. 학교 DB가 접속 IP를 제한하면 서버 공인 IP를 허용 목록에 넣는다.
+- `frontend/vercel.json`의 rewrite 주소를 `https://<DOMAIN>`으로 맞춘다.
 
 ## 데이터 출처
 
