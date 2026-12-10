@@ -62,6 +62,7 @@ export function DraftPage(props) {
   const [search, setSearch] = useState('')
   const [position, setPosition] = useState('')
   const [autoContinue, setAutoContinue] = useState(true)
+  const years = game.save.practice ? [game.save.seasonEndYear] : draftYears
   const { feedback, act } = useFeedback()
   const offseason = useOperationData(props, '/offseason')
   const year = selectedYear ?? Math.min(game.save.seasonEndYear, 2021)
@@ -94,7 +95,7 @@ export function DraftPage(props) {
       <Feedback feedback={feedback} />
       <div className="filters">
         <label>드래프트 연도<select value={year} onChange={event => setSelectedYear(Number(event.target.value))} disabled={busy}>
-          {draftYears.map(value => <option value={value} key={value}>{value}년</option>)}
+          {years.map(value => <option value={value} key={value}>{value}년</option>)}
         </select></label>
         <label>선수 검색<input type="search" value={search} placeholder="영어 또는 한국어 이름"
           onChange={event => setSearch(event.target.value)} /></label>

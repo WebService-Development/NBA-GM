@@ -37,10 +37,11 @@ public class LeagueGameController {
     @ResponseStatus(HttpStatus.CREATED)
     public SaveGame create(java.security.Principal principal,
                            @RequestBody(required = false) CreateSave request) {
-        return writes.run(principal.getName(), () -> service.create(principal.getName(), request == null ? null : request.teamCode()));
+        return writes.run(principal.getName(), () -> service.create(principal.getName(),
+                request == null ? null : request.teamCode(), request != null && request.practice()));
     }
 
-    public record CreateSave(String teamCode) {}
+    public record CreateSave(String teamCode, boolean practice) {}
 
     @GetMapping("/saves")
     public List<SaveGame> list(java.security.Principal principal) {

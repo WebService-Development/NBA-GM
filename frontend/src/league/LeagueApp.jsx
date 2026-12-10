@@ -1,17 +1,18 @@
 import { useRef, useState } from 'react';
-import { HashRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { HashRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { GameProvider, useClubLogos, useGame } from './game.jsx';
 import { RosterPage } from './roster.jsx';
 import { Help, terms } from './ui.jsx';
 import { DashboardPage, LineupPage, GamesPage, SchedulePage, StandingsPage, PlayerStatsPage, ArchivesPage, FinalResultsPage, PlayoffsPage } from './competition/index.jsx';
 import { TradePage, FreeAgentsPage, FinancesPage, DraftPage, OffseasonPage } from './operations/index.jsx';
 import TeamLogo from '../components/TeamLogo.jsx';
+import { useResource } from '../api';
 import './app.css';
 
 const groups = [
   ['게임', [
-    ['/saves', '게임 저장', '구단을 선택하고 시작하거나 내 계정에 저장된 게임을 이어 하세요.'],
     ['/dashboard', '메인 대시보드', '내 구단의 다음 경기와 시즌 진행 상태를 확인하세요.', DashboardPage],
+    ['/saves', '게임 저장', '구단을 선택하고 시작하거나 내 계정에 저장된 게임을 이어 하세요.'],
   ]],
   ['경기', [
     ['/roster', '선수단 관리', '구단별 선수단을 검색하고 개별 능력치와 계약 정보를 비교하세요.', RosterPage],
@@ -34,44 +35,69 @@ const groups = [
     ['/final', '최종 결과', '네 시즌을 마친 뒤 구단 운영 결과와 우승 기록을 확인하세요.', FinalResultsPage],
     ['/help', '설정 및 도움말', '튜토리얼과 주요 용어를 보고 안내 표시 여부를 설정하세요.'],
   ]],
+  ['연습', [['/practice', '연습 모드']]],
 ];
-const pages = groups.flatMap(([, items]) => items);
+const practiceGroups = [
+  ['연습 모드', [
+    ['/practice', '연습 저장', '본게임과 별도로 운영할 구단을 선택하세요.'],
+    ['/practice/trade', '연습 트레이드', '연습 구단으로 상대 구단에 트레이드를 제안하세요.', TradePage],
+    ['/practice/draft', '연습 드래프트', '2019년 드래프트에서 순위를 결정하고 신인을 지명하세요.', DraftPage],
+    ['/practice/roster', '연습 선수단 관리', '연습 구단과 상대 구단의 선수단을 확인하세요.', RosterPage],
+    ['/practice/lineup', '연습 라인업', '연습 구단의 선발, 출전 시간과 전술을 설정하세요.', LineupPage],
+  ]],
+  ['본게임', [['/dashboard', '메인 대시보드']]],
+];
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 
-function SavesPage() {
+function TeamPicker({ team, teams, onChange }) {
+  return <label className="team-picker">시작 구단
+    <select value={team} onChange={event => onChange(event.target.value)}>
+      <option value="">구단 선택</option>
+      {teams.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
+    </select>
+  </label>;
+}
+
+function SavesPage({ practice = false, initialTeam = '', onSaveChosen }) {
   const { catalog, saves, loading, selected, club, teams, busy, selectGame, createGame } = useGame();
-  const [team, setTeam] = useState('');
+  const [team, setTeam] = useState(initialTeam);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const destination = practice ? '/practice/roster' : '/dashboard';
+
+  function openSave() {
+    onSaveChosen?.();
+    navigate(destination);
+  }
 
   async function start() {
     setError('');
     try {
-      if (await createGame(team)) navigate('/dashboard');
+      if (await createGame(team)) openSave();
     } catch (problem) { setError(problem.message); }
   }
 
   return <>
     <section className="panel save-banner">
-      <div><h2>구단 운영 시작</h2>
-        <p>{catalog?.dataKind === 'REAL' ? '실제 선수 카탈로그' : '가상 선수 카탈로그'} · 2018–19부터 4시즌</p>
+      <div><h2>{practice ? '연습 구단 운영 시작' : '구단 운영 시작'}</h2>
+        <p>{practice ? '트레이드, 드래프트, 라인업 변경은 연습 저장에만 반영됩니다.'
+          : '구단을 선택하고 2018–19 시즌부터 운영하세요.'}</p>
       </div>
       <div className="actions">
-        <label>시작 구단 <select value={team} onChange={e => setTeam(e.target.value)} aria-label="시작 구단">
-          <option value="">구단 선택</option>
-          {teams.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
-        </select></label>
-        <button className="primary" disabled={!team || !catalog?.ready || loading || busy} onClick={start}>새 게임</button>
+        <TeamPicker team={team} teams={teams} onChange={setTeam} />
+        <button className="primary" disabled={!team || !catalog?.ready || loading || busy} onClick={start}>
+          {practice ? '연습 시작' : '시즌 시작'}
+        </button>
       </div>
     </section>
     {error && <p className="error" role="alert">{error}</p>}
     <section className="panel">
-      <h2>저장된 게임</h2>
+      <h2>{practice ? '저장된 연습' : '저장된 게임'}</h2>
       {loading ? <p role="status">저장 목록을 불러오는 중입니다.</p> : !saves.length
-        ? <p className="muted">아직 저장된 게임이 없습니다.</p>
+        ? <p className="muted">{practice ? '아직 저장된 연습이 없습니다.' : '아직 저장된 게임이 없습니다.'}</p>
         : <div className="save-grid">{saves.map(save => <button key={save.id} className="save-card" disabled={busy}
-          onClick={() => { if (selectGame(save.id)) navigate('/dashboard'); }}>
-          <strong>{club(save.teamCode)}</strong><span>{save.seasonEndYear - 1}–{String(save.seasonEndYear).slice(-2)} · {save.gameDate}</span>
+          onClick={() => { if (selectGame(save.id)) openSave(); }}>
+          <strong>{club(save.teamCode)}</strong><span>{practice ? '2019 드래프트' : `${save.seasonEndYear - 1}–${String(save.seasonEndYear).slice(-2)} · ${save.gameDate}`}</span>
           <small>{save.finished ? '4시즌 완료' : save.id === selected ? '선택한 저장' : '이어하기'}</small>
         </button>)}</div>}
     </section>
@@ -155,7 +181,7 @@ function NextAction({ dashboard, game }) {
   return <section className="panel next-action"><div><h2>다음 행동</h2><p>{next[1]}</p></div><Link className="button primary" to={next[0]}>해당 화면 열기</Link></section>;
 }
 
-function Header({ game, dashboard, finances, club }) {
+function Header({ game, dashboard, finances, club, account, practice }) {
   const teamCode = game?.save.teamCode;
   const standing = Object.values(dashboard?.standings || {}).flat().find(row => row.teamCode === teamCode);
   const room = finances?.teams.find(item => item.teamCode === teamCode)?.budget.capRoom;
@@ -163,18 +189,19 @@ function Header({ game, dashboard, finances, club }) {
   const logoOf = useClubLogos();
   return <header className="topbar">
     <div className="club-lockup"><TeamLogo className="club-avatar" src={logoOf(teamCode)} code={teamCode || 'GM'} /><div>
-      <small>현재 구단</small><strong>{teamCode ? club(teamCode) : '게임 선택'}</strong>
+      <small>{practice ? '연습 구단' : '현재 구단'}</small><strong>{teamCode ? club(teamCode) : '구단 선택'}</strong>
     </div></div>
-    {game && <dl className="header-metrics">
+    {game && !practice && <dl className="header-metrics">
       <div><dt>시즌</dt><dd>{year - 1}–{String(year).slice(-2)}</dd></div>
       <div><dt>게임 날짜</dt><dd>{dashboard.gameDate}</dd></div>
       <div><dt>구단 성적</dt><dd><span className="win">{standing?.wins ?? 0}승</span> <span className="loss">{standing?.losses ?? 0}패</span></dd></div>
       <div><dt>남은 샐러리캡 <Help term="샐러리캡" /></dt><dd>{room == null ? '—' : dollars.format(room)}</dd></div>
     </dl>}
+    {account}
   </header>;
 }
 
-function LeagueLayout({ onExit }) {
+function LeagueLayout({ account, practice, startingTeam, onSaveChosen }) {
   const state = useGame();
   const { game, dashboard, selected, loading, loadError, retry, busy, message, clearMessage } = state;
   const location = useLocation();
@@ -184,6 +211,9 @@ function LeagueLayout({ onExit }) {
     localStorage.setItem('nba-gm-hints', value ? 'on' : 'off');
     setHintsState(value);
   }
+  const navigation = practice ? practiceGroups : groups;
+  const pages = navigation.flatMap(([, items]) => items);
+  const landing = practice ? '/practice' : '/dashboard';
   const current = pages.find(([path]) => path === location.pathname);
   const title = current?.[1] || 'NBA GM';
 
@@ -191,15 +221,14 @@ function LeagueLayout({ onExit }) {
     <aside className={`league-sidebar${menuOpen ? ' sidebar-open' : ''}`}>
       <div className="brand"><strong>NBA<span> GM</span></strong><button className="menu-toggle" aria-controls="primary-menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(value => !value)}>메뉴</button></div>
       <nav id="primary-menu" aria-label="게임 페이지">
-        {groups.map(([label, routes]) => <div className="nav-group" key={label}>
+        {navigation.map(([label, routes]) => <div className="nav-group" key={label}>
           <span className="nav-label">{label}</span>
-          {routes.map(([path, name]) => <NavLink key={path} to={path} onClick={() => setMenuOpen(false)}>{name}</NavLink>)}
+          {routes.map(([path, name]) => <NavLink key={path} to={path} end onClick={() => setMenuOpen(false)}>{name}</NavLink>)}
         </div>)}
-        <button type="button" onClick={onExit}>기본 화면으로 돌아가기</button>
       </nav>
     </aside>
     <div className="workspace">
-      <Header {...state} />
+      <Header {...state} account={account} practice={practice} />
       {busy && <div className="busy-banner" role="status"><progress aria-label="작업 진행 중" /> 경기 또는 구단 변경을 저장하고 있습니다.</div>}
       <main>
         <div className="page-heading"><h1>{title}</h1>{current && <p>{current[2]}</p>}</div>
@@ -207,17 +236,22 @@ function LeagueLayout({ onExit }) {
         {message && <div className="error" role="alert">{message} <button onClick={clearMessage}>닫기</button></div>}
         <div className="page-body" inert={busy}>
           <Routes>
-            <Route path="/" element={<Navigate to={selected ? '/dashboard' : '/saves'} replace />} />
-            <Route path="/saves" element={<SavesPage />} />
-            <Route path="/help" element={<HelpPage hints={hints} setHints={setHints} />} />
+            {practice
+              ? <Route path="/practice" element={<SavesPage practice />} />
+              : <>
+                <Route path="/saves" element={<SavesPage initialTeam={startingTeam} onSaveChosen={onSaveChosen} />} />
+                <Route path="/help" element={<HelpPage hints={hints} setHints={setHints} />} />
+              </>}
             {pages.filter(([, , , Page]) => Page).map(([path, , , Page]) => <Route key={path} path={path}
-              element={!selected && !loading ? <Navigate to="/saves" replace />
+              element={path === '/dashboard' && (!selected || startingTeam) ? <SavesPage initialTeam={startingTeam} onSaveChosen={onSaveChosen} />
+                : !selected && !loading ? <Navigate to={landing} replace />
                 : !game ? <p className="panel" role="status">{loadError ? '저장 정보를 확인할 수 없습니다.' : '선택한 게임을 불러오는 중입니다.'}</p>
                   : <div key={game.save.id}>
                       {path === '/dashboard' && hints && <><NextAction game={game} dashboard={dashboard} /><Tutorial /></>}
+                      {path === '/practice/roster' && <p><Link className="button" to="/practice/lineup">선발과 출전 시간 설정</Link></p>}
                       <Page {...state} />
                     </div>} />)}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to={landing} replace />} />
           </Routes>
         </div>
       </main>
@@ -225,8 +259,46 @@ function LeagueLayout({ onExit }) {
   </div>;
 }
 
-export default function LeagueApp({ onExit, onSessionExpired }) {
+function GuestDashboard({ account, startingTeam, onTeamChange, onLogin, canLogin }) {
+  const { data: teams = [], loading, error } = useResource('/api/teams');
+  const navigate = useNavigate();
+  return <div className="guest-dashboard">
+    <header className="topbar">
+      <div className="brand"><strong>NBA<span> GM</span></strong></div>
+      {account}
+    </header>
+    <main>
+      <div className="page-heading"><h1>메인 대시보드</h1><p>NBA 구단의 단장이 되어 2018–19 시즌부터 팀을 운영하세요.</p></div>
+      <section className="panel save-banner">
+        <div><h2>구단 운영 시작</h2><p>구단을 선택한 뒤 로그인하면 시즌을 시작할 수 있습니다.</p></div>
+        <div className="actions">
+          <TeamPicker team={startingTeam} teams={teams.map(team => ({ code: team.abbreviation, name: team.name }))} onChange={onTeamChange} />
+          <button className="primary" disabled={!startingTeam || !canLogin} onClick={() => {
+            navigate('/dashboard');
+            onLogin();
+          }}>로그인 후 시즌 시작</button>
+        </div>
+        {loading && <p role="status">구단 목록을 불러오는 중입니다.</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+      </section>
+    </main>
+  </div>;
+}
+
+function GameRoutes({ session, account, startingTeam, onTeamChange, onLogin, onSessionExpired }) {
+  const legacy = useMatch('/league/*');
+  const practice = Boolean(useMatch('/practice/*'));
+  if (legacy) return <Navigate to={`/${legacy.params['*'] || ''}`} replace />;
+  if (session.loading) return <main><p role="status">계정을 확인하는 중입니다.</p></main>;
+  if (!session.data) return <GuestDashboard account={account} startingTeam={startingTeam}
+    onTeamChange={onTeamChange} onLogin={onLogin} canLogin={session.status === 401} />;
+  return <GameProvider key={practice ? 'practice' : 'league'} practice={practice} onSessionExpired={onSessionExpired}>
+    <LeagueLayout account={account} practice={practice} startingTeam={startingTeam} onSaveChosen={() => onTeamChange('')} />
+  </GameProvider>;
+}
+
+export default function LeagueApp(props) {
   return <div className="league-shell">
-    <HashRouter basename="/league"><GameProvider onSessionExpired={onSessionExpired}><LeagueLayout onExit={onExit} /></GameProvider></HashRouter>
+    <HashRouter><GameRoutes {...props} /></HashRouter>
   </div>;
 }

@@ -124,6 +124,7 @@ public class OffseasonService {
     @Transactional
     public Dashboard startNextSeason(String key, UUID id) {
         SaveGame save = market.locked(key, id);
+        SeasonService.requireSeason(save);
         Offseason offseason = marketStage(save);
         long since = latestActivity(save);
         prepareRosters(save, offseason, team -> !team.equals(save.getTeamCode()));

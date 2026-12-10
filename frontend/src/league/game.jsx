@@ -24,8 +24,9 @@ async function fetchLeague(path, options = {}) {
   }
 }
 
-export function GameProvider({ children, onSessionExpired }) {
-  const [selected, setSelected] = useState(() => localStorage.getItem(selectedStorage));
+export function GameProvider({ children, onSessionExpired, practice }) {
+  const storageKey = practice ? 'nba-gm-practice-selected-save' : selectedStorage;
+  const [selected, setSelected] = useState(() => localStorage.getItem(storageKey));
   const [snapshot, setSnapshot] = useState(null);
   const [saves, setSaves] = useState([]);
   const [teams, setTeams] = useState([]);
@@ -76,11 +77,12 @@ export function GameProvider({ children, onSessionExpired }) {
         request('/api/teams'), request('/api/saves'), request('/api/catalog'),
       ]);
       setTeams(clubs);
-      setSaves(savedGames);
+      const available = savedGames.filter(save => Boolean(save.practice) === practice);
+      setSaves(available);
       setCatalog(mode);
-      if (selection.current && !savedGames.some(save => save.id === selection.current)) {
+      if (selection.current && !available.some(save => save.id === selection.current)) {
         selection.current = null;
-        localStorage.removeItem(selectedStorage);
+        localStorage.removeItem(storageKey);
         setSelected(null);
         setSnapshot(null);
       }
@@ -90,14 +92,14 @@ export function GameProvider({ children, onSessionExpired }) {
     } finally {
       setLoading(false);
     }
-  }, [refresh, request]);
+  }, [practice, refresh, request, storageKey]);
 
   useEffect(() => { initialize(); }, [initialize]);
 
   function selectGame(id) {
     if (locked.current) return false;
     selection.current = id;
-    localStorage.setItem(selectedStorage, id);
+    localStorage.setItem(storageKey, id);
     setSelected(id);
     setSnapshot(null);
     setLoadError('');
@@ -114,10 +116,10 @@ export function GameProvider({ children, onSessionExpired }) {
     setPending(true);
     setMessage('');
     try {
-      const save = await request('/api/saves', { method: 'POST', body: { teamCode } });
+      const save = await request('/api/saves', { method: 'POST', body: { teamCode, practice } });
       setSaves(current => [save, ...current.filter(item => item.id !== save.id)]);
       selection.current = save.id;
-      localStorage.setItem(selectedStorage, save.id);
+      localStorage.setItem(storageKey, save.id);
       setSelected(save.id);
       setSnapshot(null);
       try { await refresh(save.id); }

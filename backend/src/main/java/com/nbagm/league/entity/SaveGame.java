@@ -29,6 +29,7 @@ public class SaveGame {
     @Column(columnDefinition = "enum('COMPLETE','PLAYOFFS','REGULAR_SEASON')")
     private SeasonPhase seasonPhase;
     private Boolean offseasonActive;
+    private Boolean practice;
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "logo_file_id")
@@ -37,9 +38,14 @@ public class SaveGame {
     protected SaveGame() {}
 
     public SaveGame(String ownerHash, String teamCode) {
+        this(ownerHash, teamCode, false);
+    }
+
+    public SaveGame(String ownerHash, String teamCode, boolean practice) {
         id = UUID.randomUUID();
         this.ownerHash = ownerHash;
         this.teamCode = teamCode;
+        this.practice = practice;
         createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
         gameDate = LocalDate.of(2018, 10, 16);
         seasonEndYear = SeasonRules.FIRST_YEAR;
@@ -51,6 +57,7 @@ public class SaveGame {
     public Instant getCreatedAt() { return createdAt; }
     public LocalDate getGameDate() { return gameDate; }
     public int getSeasonEndYear() { return seasonEndYear; }
+    public boolean isPractice() { return Boolean.TRUE.equals(practice); }
     public SeasonPhase getSeasonPhase() {
         if (Boolean.TRUE.equals(offseasonActive)) return SeasonPhase.OFFSEASON;
         return seasonPhase == null ? SeasonPhase.REGULAR_SEASON : seasonPhase;
