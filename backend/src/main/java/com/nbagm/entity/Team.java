@@ -21,6 +21,7 @@ public class Team {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "logo_file_id")
     private StoredFile logoFile;
+    private Boolean logoImportDisabled;
 
     protected Team() {
     }
@@ -39,5 +40,14 @@ public class Team {
 
     public void changeLogo(StoredFile logoFile) {
         this.logoFile = logoFile;
+    }
+
+    public void removeLogo() {
+        logoFile = null;
+        logoImportDisabled = true;
+    }
+
+    public boolean isLogoImportDisabled() {
+        return Boolean.TRUE.equals(logoImportDisabled);
     }
 }

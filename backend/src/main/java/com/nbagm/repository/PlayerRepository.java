@@ -4,6 +4,7 @@ import com.nbagm.entity.Player;
 import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -25,7 +26,18 @@ public interface PlayerRepository extends JpaRepository<Player, Long>, JpaSpecif
 
     List<Player> findByTeamIdInOrderByIdAsc(Collection<Long> teamIds);
 
+    @Query("select p.id as id, t.id as teamId from Player p left join p.team t where p.id = :id")
+    Optional<RosterMembership> findRosterMembership(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Player p where p.id = :id")
+    Optional<Player> lockById(@Param("id") Long id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Player p where p.team.id in :teamIds order by p.id")
     List<Player> lockTradeRosters(@Param("teamIds") Collection<Long> teamIds);
+
+    interface RosterMembership {
+        Long getTeamId();
+    }
 }

@@ -43,7 +43,7 @@ public class LogoImporter {
         }
         int imported = 0;
         for (Team team : teamRepository.findAll()) {
-            if (importFor(team, dir)) {
+            if (!team.isLogoImportDisabled() && importFor(team, dir)) {
                 imported++;
             }
         }
