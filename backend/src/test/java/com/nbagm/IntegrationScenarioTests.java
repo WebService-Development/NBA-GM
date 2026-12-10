@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nbagm.dto.PlayerRequest;
 import com.nbagm.dto.TradeRequest;
+import com.nbagm.repository.PlayerRepository;
 import jakarta.persistence.EntityManager;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +40,9 @@ class IntegrationScenarioTests {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private PlayerRepository players;
 
     // 요청마다 영속성 컨텍스트 분리
     private void newRequest() {
@@ -92,6 +96,10 @@ class IntegrationScenarioTests {
     @Test
     void createdHighRatedPlayerEntersRotationAndShortRosterIsRejected() throws Exception {
         long lakers = teamId("LAL");
+        JsonNode lowestRated = read(mvc.perform(get("/api/players")
+                .param("teamId", String.valueOf(lakers)).param("sort", "rating").param("direction", "asc"))).get(0);
+        mvc.perform(delete("/api/players/{id}", lowestRated.get("id").asLong()).with(csrf()))
+                .andExpect(status().isNoContent());
         JsonNode created = read(mvc.perform(post("/api/players").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsBytes(new PlayerRequest(
                                 "Scenario Star", 22, com.nbagm.entity.Position.SG, 100, 100,
@@ -102,12 +110,8 @@ class IntegrationScenarioTests {
         assertThat(line(played.get("homeStats"), "Scenario Star")).isNotNull();
         newRequest();
 
-        JsonNode roster = read(mvc.perform(get("/api/players").param("teamId", String.valueOf(lakers)))
-                .andExpect(status().isOk()));
-        for (int i = 0; i < roster.size() - 4; i++) {
-            mvc.perform(delete("/api/players/{id}", roster.get(i).get("id").asLong()).with(csrf()))
-                    .andExpect(status().isNoContent());
-        }
+        var roster = players.findByTeamId(lakers);
+        players.deleteAll(roster.subList(0, roster.size() - 4));
         newRequest();
         play(lakers, teamId("BOS"), 42L).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
