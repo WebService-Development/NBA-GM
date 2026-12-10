@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://RENDER-SERVICE.onrender.com/api/:path*" }
+    { "source": "/api/:path*", "destination": "https://nba-gm-s88f.onrender.com/api/:path*" }
   ]
 }
