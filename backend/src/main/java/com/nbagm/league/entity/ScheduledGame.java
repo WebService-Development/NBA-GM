@@ -1,15 +1,18 @@
 package com.nbagm.league.entity;
 
 import jakarta.persistence.*;
+import org.springframework.data.domain.Persistable;
 import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
 @Table(name = "league_scheduled_game", uniqueConstraints = @UniqueConstraint(
         columnNames = {"save_id", "game_date", "home_team_code", "away_team_code", "match_type"}))
-public class ScheduledGame {
+public class ScheduledGame implements Persistable<UUID> {
     @Id
     private UUID id;
+    @Transient
+    private boolean persisted;
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "save_id")
     private SaveGame save;
@@ -29,6 +32,14 @@ public class ScheduledGame {
     private UUID completedMatchId;
 
     protected ScheduledGame() {}
+
+    @PostLoad
+    @PostPersist
+    void markPersisted() { persisted = true; }
+
+    @Override
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public boolean isNew() { return !persisted; }
 
     public ScheduledGame(SaveGame save, LocalDate date, String home, String away,
                          MatchType matchType, int scheduleRound, UUID playoffSeriesId,
