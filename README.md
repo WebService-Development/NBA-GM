@@ -71,7 +71,7 @@ fetch('/api/games', {
 | 서비스 | 설정 |
 |---|---|
 | Render (Web Service) | Root Directory `backend`, Runtime Docker (`backend/Dockerfile`) |
-| Vercel | Root Directory `frontend`. `vercel.json`의 `RENDER-SERVICE`를 실제 Render 주소로 바꾼다 |
+| Vercel | Root Directory `frontend`. `vercel.json`의 rewrite 주소가 Render 서비스 주소와 같아야 한다 |
 
 Render 환경변수
 
