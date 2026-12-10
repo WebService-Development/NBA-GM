@@ -1,0 +1,31 @@
+services:
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NBA_UPLOAD_DIR: /data/uploads
+      NBA_LOGO_DIR: /data/logos
+      NBA_SESSION_COOKIE_SECURE: "true"
+      SPRING_JPA_SHOW_SQL: "false"
+    volumes:
+      - uploads:/data/uploads
+      - ./logos:/data/logos:ro
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - backend
+
+volumes:
+  uploads:
+  caddy_data:
