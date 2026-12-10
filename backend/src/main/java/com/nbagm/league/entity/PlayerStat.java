@@ -7,8 +7,9 @@ import jakarta.persistence.*;
 @Table(name = "league_player_stat", uniqueConstraints = @UniqueConstraint(columnNames = {"match_id", "game_player_id"}))
 public class PlayerStat {
     @Id
-    @SequenceGenerator(name = "league_player_stat_id", sequenceName = "league_player_stat_seq", allocationSize = 50)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "league_player_stat_id")
+    @TableGenerator(name = "league_player_stat_id", table = "league_id_generator", pkColumnValue = "league_player_stat",
+            allocationSize = 50)
+    @GeneratedValue(strategy = GenerationType.TABLE, generator = "league_player_stat_id")
     private Long id;
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "match_id")
