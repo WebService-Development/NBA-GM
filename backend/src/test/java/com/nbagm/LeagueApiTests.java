@@ -61,6 +61,55 @@ class LeagueApiTests {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void practiceDraftUsesItsOwnRosterAndDoesNotAdvanceTheLeague() throws Exception {
+        var owner = user("manager@example.test");
+        var league = read(mvc.perform(post("/api/league/saves").with(owner).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"teamCode":"LAL"}
+                        """)).andExpect(status().isCreated()));
+        var practice = read(mvc.perform(post("/api/league/saves").with(owner).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"teamCode":"BOS","practice":true}
+                        """)).andExpect(status().isCreated()));
+        assertThat(league.path("practice").asBoolean()).isFalse();
+        assertThat(practice.path("practice").asBoolean()).isTrue();
+        assertThat(practice.path("teamCode").asText()).isEqualTo("BOS");
+        assertThat(practice.path("id")).isNotEqualTo(league.path("id"));
+
+        String leaguePath = "/api/league/saves/" + league.path("id").asText();
+        String practicePath = "/api/league/saves/" + practice.path("id").asText();
+        var initialLeague = read(mvc.perform(get(leaguePath).with(owner)));
+        mvc.perform(get(practicePath).with(user("opponent@example.test"))).andExpect(status().isNotFound());
+        mvc.perform(get(practicePath + "/season").with(owner))
+                .andExpect(jsonPath("$.regularGamesTotal").value(0));
+        mvc.perform(get(practicePath + "/market/trade-options").with(owner).param("partner", "LAL"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.open").value(true));
+        mvc.perform(post(practicePath + "/season/advance").with(owner).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"action":"NEXT_TEAM_GAME"}
+                        """)).andExpect(status().isConflict());
+        mvc.perform(post(practicePath + "/offseason/lottery").with(owner).with(csrf()))
+                .andExpect(status().isOk());
+        var board = read(mvc.perform(post(practicePath + "/offseason/draft/advance").with(owner).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"mode":"TO_USER"}
+                        """)));
+        var pick = board.path("nextPick");
+        assertThat(pick.path("ownerTeam").asText()).isEqualTo("BOS");
+        String prospect = board.path("prospects").get(0).path("player").path("id").asText();
+        var drafted = read(mvc.perform(post(practicePath + "/offseason/draft/pick").with(owner).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(json.createObjectNode()
+                        .put("pickId", pick.path("id").asLong()).put("sourcePlayerId", prospect)
+                        .put("autoContinue", false).toString()))
+                .andExpect(status().isOk())).path("results");
+        assertThat(drafted.get(drafted.size() - 1).path("team").asText()).isEqualTo("BOS");
+        assertThat(read(mvc.perform(get(leaguePath).with(owner)))).isEqualTo(initialLeague);
+        mvc.perform(get(leaguePath + "/season").with(owner))
+                .andExpect(jsonPath("$.regularGamesTotal").value(645))
+                .andExpect(jsonPath("$.regularGamesCompleted").value(0));
+    }
+
     private JsonNode read(ResultActions result) throws Exception {
         return json.readTree(result.andExpect(status().is2xxSuccessful()).andReturn().getResponse().getContentAsByteArray());
     }

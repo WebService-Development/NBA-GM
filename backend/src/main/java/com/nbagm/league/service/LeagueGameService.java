@@ -3,6 +3,8 @@ package com.nbagm.league.service;
 import com.nbagm.league.entity.GamePick;
 import com.nbagm.league.entity.GamePlayer;
 import com.nbagm.league.entity.SaveGame;
+import com.nbagm.league.entity.Offseason;
+import com.nbagm.league.entity.SeasonPhase;
 import com.nbagm.league.repository.*;
 import com.nbagm.league.season.SeasonRules;
 import org.springframework.http.HttpStatus;
@@ -27,11 +29,12 @@ public class LeagueGameService {
     private final GamePickRepository gamePicks;
     private final LineupService lineups;
     private final SeasonInitializer seasons;
+    private final OffseasonRepository offseasons;
 
     public LeagueGameService(LeagueCatalogTeamRepository teams, OpeningRoster openingRoster, DraftPickRepository picks,
                        CatalogVersionRepository catalog, SaveGameRepository saves,
                        GamePlayerRepository gamePlayers, GamePickRepository gamePicks,
-                       LineupService lineups, SeasonInitializer seasons) {
+                             LineupService lineups, SeasonInitializer seasons, OffseasonRepository offseasons) {
         this.teams = teams;
         this.openingRoster = openingRoster;
         this.picks = picks;
@@ -41,6 +44,7 @@ public class LeagueGameService {
         this.gamePicks = gamePicks;
         this.lineups = lineups;
         this.seasons = seasons;
+        this.offseasons = offseasons;
     }
 
     public boolean ready() {
@@ -62,11 +66,16 @@ public class LeagueGameService {
 
     @Transactional
     public SaveGame create(String key) {
-        return create(key, null);
+        return create(key, null, false);
     }
 
     @Transactional
     public SaveGame create(String key, String teamCode) {
+        return create(key, teamCode, false);
+    }
+
+    @Transactional
+    public SaveGame create(String key, String teamCode, boolean practice) {
         String owner = ownerHash(key);
         if (!ready()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "선수 데이터 준비가 끝난 뒤 새 게임을 시작하세요.");
@@ -76,11 +85,18 @@ public class LeagueGameService {
         var team = teamCode == null ? teamList.get(ThreadLocalRandom.current().nextInt(teamList.size()))
                 : teams.findById(teamCode).orElseThrow(
                         () -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "선택한 구단을 확인하세요."));
-        var save = saves.save(new SaveGame(owner, team.getCode()));
+        var save = saves.save(new SaveGame(owner, team.getCode(), practice));
         var savedPlayers = gamePlayers.saveAllAndFlush(openingRoster.snapshot(save, teamList));
         lineups.configureAll(save, savedPlayers);
         gamePicks.saveAll(picks.findAll().stream().map(pick -> new GamePick(save, pick)).toList());
         seasons.ensureInitialized(save);
+        if (practice) {
+            // Start at the 2019 draft without creating or simulating a regular season.
+            var draftDay = SeasonRules.forYear(save.getSeasonEndYear()).draftDay();
+            save.advanceTo(draftDay);
+            save.setSeasonPhase(SeasonPhase.OFFSEASON);
+            offseasons.save(new Offseason(save, null, null, draftDay));
+        }
         return save;
     }
 

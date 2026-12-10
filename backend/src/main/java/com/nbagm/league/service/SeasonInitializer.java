@@ -25,7 +25,7 @@ public class SeasonInitializer {
         int year = save.getSeasonEndYear();
         long gameCount = schedule.countBySaveIdAndSeasonEndYearAndMatchType(save.getId(), year, MatchType.REGULAR_SEASON);
         long teamCount = seasonTeams.countBySaveId(save.getId());
-        if (gameCount == 645 && teamCount == 30) return;
+        if (gameCount == (save.isPractice() ? 0 : 645) && teamCount == 30) return;
         if (gameCount != 0 || teamCount != 0 && teamCount != 30) {
             throw new IllegalStateException("Season initialization is incomplete");
         }
@@ -41,6 +41,7 @@ public class SeasonInitializer {
             seasonTeams.findBySaveIdOrderByConferenceAscTeamCodeAsc(save.getId()).forEach(team -> team.setPlayoffSeed(null));
         }
 
+        if (save.isPractice()) return;
         List<RegularSeasonScheduler.TeamInfo> inputs = teamList.stream()
                 .map(team -> new RegularSeasonScheduler.TeamInfo(team.getCode(), team.getConference())).toList();
         Set<String> occupied = (year == 2019 ? matches.findBySaveIdOrderByCompletedAtDesc(save.getId()).stream()

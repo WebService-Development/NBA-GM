@@ -54,6 +54,7 @@ public class SeasonService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Advance action is required");
         }
         SaveGame save = locked(key, saveId);
+        requireSeason(save);
         if (save.isFinished()) return dashboard(save);
         initializer.ensureInitialized(save);
         LocalDate target = targetDate(save, request.action());
@@ -65,6 +66,7 @@ public class SeasonService {
     @Transactional
     public Dashboard simulateGame(String key, UUID saveId, UUID gameId) {
         SaveGame save = locked(key, saveId);
+        requireSeason(save);
         initializer.ensureInitialized(save);
         ScheduledGame game = schedule.findByIdAndSaveId(gameId, saveId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -84,6 +86,7 @@ public class SeasonService {
     @Transactional
     public Dashboard skipSeries(String key, UUID saveId, UUID seriesId) {
         SaveGame save = locked(key, saveId);
+        requireSeason(save);
         PlayoffSeries target = series.findByIdAndSaveId(seriesId, saveId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         while (!target.isComplete()) {
@@ -101,6 +104,7 @@ public class SeasonService {
     @Transactional
     public Dashboard skipPlayoffs(String key, UUID saveId) {
         SaveGame save = locked(key, saveId);
+        requireSeason(save);
         initializer.ensureInitialized(save);
         if (save.getSeasonPhase() == SeasonPhase.REGULAR_SEASON) {
             simulateThrough(save, regularSeasonEnd(save));
@@ -349,7 +353,7 @@ public class SeasonService {
         String champion = bracket.stream().filter(s -> s.round() == PlayoffRound.NBA_FINAL && s.complete())
                 .map(SeriesView::winnerTeam).findFirst().orElse(null);
         return new Dashboard(save.getSeasonEndYear(), save.getGameDate(), save.getSeasonPhase(),
-                tradeDeadline(save), regularSeasonEnd(save), regularCompleted, 645,
+                tradeDeadline(save), regularSeasonEnd(save), regularCompleted, save.isPractice() ? 0 : 645,
                 next.map(this::gameView).orElse(null), standings.standings(save.getId(), save.getSeasonEndYear()), bracket, champion);
     }
 
@@ -377,6 +381,12 @@ public class SeasonService {
     private SaveGame locked(String key, UUID id) {
         return saves.findOwnedForUpdate(id, LeagueGameService.ownerHash(key))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    static void requireSeason(SaveGame save) {
+        if (save.isPractice()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "연습 저장에서는 시즌 경기를 진행할 수 없습니다.");
+        }
     }
     private static LocalDate tradeDeadline(SaveGame save) {
         return SeasonRules.forYear(save.getSeasonEndYear()).tradeDeadline();
