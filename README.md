@@ -64,6 +64,29 @@ fetch('/api/games', {
 - 로고가 하나도 등록되지 않은 상태에서 서버를 시작하면 `NBA_LOGO_DIR`(기본 `backend/logos/`)의 `ATL.png`처럼 팀 약자 이름의 파일을 한 번 등록한다. 이후 관리자가 지운 로고는 다시 생기지 않는다.
 - 팀 로고는 각 구단의 상표라서 저장소에 포함하지 않는다. `backend/logos/`와 `backend/uploads/`는 커밋되지 않는다.
 
+## 배포 (Vercel + Render)
+
+프론트는 Vercel, 백엔드는 Render(Docker), DB는 외부 MySQL 호환 DB를 쓴다. Vercel이 `/api` 요청을 Render로 넘기므로(`frontend/vercel.json`) 브라우저에서는 같은 출처라 세션 쿠키 로그인이 그대로 동작한다.
+
+| 서비스 | 설정 |
+|---|---|
+| Render (Web Service) | Root Directory `backend`, Runtime Docker (`backend/Dockerfile`) |
+| Vercel | Root Directory `frontend`. `vercel.json`의 `RENDER-SERVICE`를 실제 Render 주소로 바꾼다 |
+
+Render 환경변수
+
+```
+NBA_DB_URL=jdbc:mariadb://<호스트>:<포트>/<DB이름>?sslMode=trust
+NBA_DB_USER=...
+NBA_DB_PASSWORD=...
+NBA_ADMIN_PASSWORD=...
+NBA_SESSION_COOKIE_SECURE=true
+SPRING_JPA_SHOW_SQL=false
+```
+
+- Render 무료 플랜은 재시작·재배포·슬립 때 업로드 파일이 지워진다. 시연 전에 `python3 scripts/upload_logos.py https://<배포주소>`로 `backend/logos/`의 로고를 다시 올린다.
+- 15분 동안 요청이 없으면 백엔드가 잠들고, 다시 깨는 데 1분 정도 걸린다.
+
 ## 데이터 출처
 
 초기 구단·선수 데이터(`backend/src/main/resources/seed/`)는 아래 공개 데이터를 `scripts/build_seed.py`로 가공해 만들었다. 능력치, 잠재력, 연봉은 원본에 없는 값으로, 스크립트가 기록을 바탕으로 계산한 게임용 수치다.
