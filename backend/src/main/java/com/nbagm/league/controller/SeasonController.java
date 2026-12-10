@@ -71,13 +71,13 @@ public class SeasonController {
     public SeasonService.Dashboard advance(java.security.Principal principal,
                                            @PathVariable UUID saveId,
                                            @RequestBody SeasonService.AdvanceRequest request) {
-        return writes.run(() -> seasons.advance(principal.getName(), saveId, request));
+        return writes.run(saveId, () -> seasons.advance(principal.getName(), saveId, request));
     }
 
     @PostMapping("/games/{gameId}/simulate")
     public SeasonService.Dashboard simulate(java.security.Principal principal,
                                             @PathVariable UUID saveId, @PathVariable UUID gameId) {
-        return writes.run(() -> seasons.simulateGame(principal.getName(), saveId, gameId));
+        return writes.run(saveId, () -> seasons.simulateGame(principal.getName(), saveId, gameId));
     }
 
     @GetMapping("/playoffs")
@@ -91,13 +91,13 @@ public class SeasonController {
     public SeasonService.Dashboard skipSeries(
             java.security.Principal principal,
             @PathVariable UUID saveId, @PathVariable UUID seriesId) {
-        return writes.run(() -> seasons.skipSeries(principal.getName(), saveId, seriesId));
+        return writes.run(saveId, () -> seasons.skipSeries(principal.getName(), saveId, seriesId));
     }
 
     @PostMapping("/playoffs/skip")
     public SeasonService.Dashboard skipPlayoffs(
             java.security.Principal principal,
             @PathVariable UUID saveId) {
-        return writes.run(() -> seasons.skipPlayoffs(principal.getName(), saveId));
+        return writes.run(saveId, () -> seasons.skipPlayoffs(principal.getName(), saveId));
     }
 }

@@ -37,7 +37,7 @@ public class LeagueGameController {
     @ResponseStatus(HttpStatus.CREATED)
     public SaveGame create(java.security.Principal principal,
                            @RequestBody(required = false) CreateSave request) {
-        return writes.run(() -> service.create(principal.getName(), request == null ? null : request.teamCode()));
+        return writes.run(principal.getName(), () -> service.create(principal.getName(), request == null ? null : request.teamCode()));
     }
 
     public record CreateSave(String teamCode) {}
@@ -62,12 +62,12 @@ public class LeagueGameController {
     @PostMapping(value = "/saves/{id}/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public SaveGame uploadLogo(java.security.Principal principal, @PathVariable UUID id,
                                @RequestParam("file") MultipartFile file) {
-        return writes.run(() -> logos.upload(principal.getName(), id, file));
+        return writes.run(id, () -> logos.upload(principal.getName(), id, file));
     }
 
     @DeleteMapping("/saves/{id}/logo")
     public SaveGame deleteLogo(java.security.Principal principal, @PathVariable UUID id) {
-        return writes.run(() -> logos.delete(principal.getName(), id));
+        return writes.run(id, () -> logos.delete(principal.getName(), id));
     }
 
     @GetMapping("/saves/{id}/logo")

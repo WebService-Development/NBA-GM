@@ -90,19 +90,19 @@ public class OffseasonController {
     public OffseasonService.Dashboard prepare(java.security.Principal principal,
                                                @PathVariable UUID saveId,
                                                @RequestParam(defaultValue = "false") boolean includeUser) {
-        return writes.run(() -> offseasons.prepare(principal.getName(), saveId, includeUser));
+        return writes.run(saveId, () -> offseasons.prepare(principal.getName(), saveId, includeUser));
     }
 
     @PostMapping("/prepare-user")
     public OffseasonService.Dashboard prepareUser(java.security.Principal principal,
                                                  @PathVariable UUID saveId) {
-        return writes.run(() -> offseasons.prepareUser(principal.getName(), saveId));
+        return writes.run(saveId, () -> offseasons.prepareUser(principal.getName(), saveId));
     }
 
     @PostMapping("/start-next")
     public OffseasonService.Dashboard startNext(java.security.Principal principal,
                                                  @PathVariable UUID saveId) {
-        return writes.run(() -> offseasons.startNextSeason(principal.getName(), saveId));
+        return writes.run(saveId, () -> offseasons.startNextSeason(principal.getName(), saveId));
     }
 
     public record DraftAdvance(DraftService.AdvanceMode mode) {}
