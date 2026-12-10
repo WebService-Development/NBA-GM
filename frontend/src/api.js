@@ -7,7 +7,8 @@ function csrfToken() {
 export async function requestJson(path, { body, signal, method } = {}) {
     const httpMethod = method ?? (body ? 'POST' : 'GET')
     const headers = {}
-    if (body) headers['Content-Type'] = 'application/json'
+    const isForm = body instanceof FormData
+    if (body && !isForm) headers['Content-Type'] = 'application/json'
     if (httpMethod !== 'GET') {
         if (!csrfToken()) await fetch('/api/auth/csrf', { signal, cache: 'no-store' })
         headers['X-XSRF-TOKEN'] = decodeURIComponent(csrfToken() ?? '')
@@ -15,7 +16,7 @@ export async function requestJson(path, { body, signal, method } = {}) {
     const response = await fetch(path, {
         method: httpMethod,
         headers,
-        body: body ? JSON.stringify(body) : undefined,
+        body: isForm ? body : body ? JSON.stringify(body) : undefined,
         signal
     })
     if (response.status === 204) return null

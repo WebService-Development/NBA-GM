@@ -59,6 +59,9 @@ fetch('/api/games', {
 | `POST /api/teams/{id}/logo` (multipart, `file`) | ADMIN | 업로드·교체. PNG/JPG, 2MB 이하 |
 | `GET /api/teams/{id}/logo` | 누구나 | 이미지 표시. `?download=true`면 원래 이름으로 다운로드 |
 | `DELETE /api/teams/{id}/logo` | ADMIN | 삭제 |
+| `POST /api/league/saves/{id}/logo` (multipart, `file`) | 저장 주인 | 리그 게임에서 내 구단 로고 업로드·교체. 그 게임에서만 보인다 |
+| `GET /api/league/saves/{id}/logo` | 저장 주인 | 내 구단 로고 이미지 |
+| `DELETE /api/league/saves/{id}/logo` | 저장 주인 | 기본 로고로 되돌리기 |
 
 - 팀 목록(`GET /api/teams`)의 `logoUrl`이 있으면 그 주소를 이미지로 쓰고, `null`이면 약자를 표시한다.
 - 로고가 하나도 등록되지 않은 상태에서 서버를 시작하면 `NBA_LOGO_DIR`(기본 `backend/logos/`)의 `ATL.png`처럼 팀 약자 이름의 파일을 한 번 등록한다. 이후 관리자가 지운 로고는 다시 생기지 않는다.

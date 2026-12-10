@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { HashRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { GameProvider, useGame } from './game.jsx';
+import { GameProvider, useClubLogos, useGame } from './game.jsx';
 import { RosterPage } from './roster.jsx';
 import { Help, terms } from './ui.jsx';
 import { DashboardPage, LineupPage, GamesPage, SchedulePage, StandingsPage, PlayerStatsPage, ArchivesPage, FinalResultsPage, PlayoffsPage } from './competition/index.jsx';
 import { TradePage, FreeAgentsPage, FinancesPage, DraftPage, OffseasonPage } from './operations/index.jsx';
-import TeamLogo, { useTeamLogos } from '../components/TeamLogo.jsx';
+import TeamLogo from '../components/TeamLogo.jsx';
 import './app.css';
 
 const groups = [
@@ -96,8 +96,41 @@ function Tutorial({ open = false }) {
   </details>;
 }
 
+function ClubLogoSettings() {
+  const { game, club, mutate, busy } = useGame();
+  const logoOf = useClubLogos();
+  const input = useRef(null);
+  if (!game) return null;
+  const { teamCode, logoUrl } = game.save;
+
+  function upload(event) {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    const body = new FormData();
+    body.append('file', file);
+    mutate('/logo', { body }).catch(() => {});
+  }
+
+  return <section className="panel">
+    <h2>구단 로고</h2>
+    <div className="club-logo-setting">
+      <TeamLogo className="club-avatar" src={logoOf(teamCode)} code={teamCode} />
+      <div>
+        <p>{club(teamCode)} 로고를 이 게임에서만 바꿉니다. PNG 또는 JPG, 2MB 이하.</p>
+        <input ref={input} type="file" accept="image/png,image/jpeg" hidden onChange={upload} />
+        <div className="button-row">
+          <button type="button" className="primary" disabled={busy} onClick={() => input.current.click()}>로고 파일 올리기</button>
+          {logoUrl && <button type="button" className="secondary" disabled={busy} onClick={() => mutate('/logo', { method: 'DELETE' }).catch(() => {})}>기본 로고로 되돌리기</button>}
+        </div>
+      </div>
+    </div>
+  </section>;
+}
+
 function HelpPage({ hints, setHints }) {
   return <>
+    <ClubLogoSettings />
     <section className="panel">
       <h2>안내 설정</h2>
       <label className="check-option"><input type="checkbox" checked={hints} onChange={e => setHints(e.target.checked)} /> 대시보드에 다음 행동과 튜토리얼 표시</label>
@@ -127,7 +160,7 @@ function Header({ game, dashboard, finances, club }) {
   const standing = Object.values(dashboard?.standings || {}).flat().find(row => row.teamCode === teamCode);
   const room = finances?.teams.find(item => item.teamCode === teamCode)?.budget.capRoom;
   const year = dashboard?.seasonEndYear;
-  const logoOf = useTeamLogos();
+  const logoOf = useClubLogos();
   return <header className="topbar">
     <div className="club-lockup"><TeamLogo className="club-avatar" src={logoOf(teamCode)} code={teamCode || 'GM'} /><div>
       <small>현재 구단</small><strong>{teamCode ? club(teamCode) : '게임 선택'}</strong>

@@ -114,5 +114,8 @@ dialog::backdrop { background: #090c13bc; }
 
 .club-avatar.has-logo { background: #f3f4f6; padding: 4px; }
 .club-avatar img, .standing-logo img { width: 100%; height: 100%; object-fit: contain; }
+.club-logo-setting { display: flex; gap: 1rem; align-items: center; }
+.club-logo-setting .club-avatar { width: 72px; height: 72px; flex: none; }
+.club-logo-setting .button-row { display: flex; gap: .5rem; flex-wrap: wrap; }
 .standing-logo { display: inline-flex; width: 22px; height: 22px; margin-right: .5rem; vertical-align: middle; }
 .standing-logo.has-logo { background: #f3f4f6; border-radius: 5px; padding: 2px; }
