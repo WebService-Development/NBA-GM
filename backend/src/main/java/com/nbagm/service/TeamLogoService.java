@@ -39,7 +39,7 @@ public class TeamLogoService {
     @Transactional
     public boolean registerIfAbsent(Long teamId, String originalFilename, byte[] bytes) {
         Team team = lockTeam(teamId);
-        if (team.getLogoFile() != null) {
+        if (team.getLogoFile() != null || team.isLogoImportDisabled()) {
             return false;
         }
         replaceLogo(team, fileStorage.storeImage(originalFilename, bytes));
@@ -53,7 +53,7 @@ public class TeamLogoService {
         if (logo == null) {
             throw new NotFoundException("등록된 로고가 없습니다.");
         }
-        team.changeLogo(null);
+        team.removeLogo();
         storedFileRepository.delete(logo);
         String name = logo.getStoredName();
         afterCommit(() -> fileStorage.delete(name), () -> {});

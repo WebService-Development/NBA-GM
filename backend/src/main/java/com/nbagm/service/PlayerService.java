@@ -83,7 +83,8 @@ public class PlayerService {
     @Transactional
     public PlayerResponse create(PlayerRequest request) {
         Team team = getTeamOrNull(request.teamId());
-        checkRosterMove(null, team);
+        List<Long> clubs = lockTeams(null, request.teamId());
+        checkRosterMove(null, team, clubs);
         Player player = new Player(
                 request.name(),
                 request.age(),
@@ -98,9 +99,11 @@ public class PlayerService {
 
     @Transactional
     public PlayerResponse update(Long id, PlayerRequest request) {
-        Player player = getPlayer(id);
+        Long fromId = teamBeforeLock(id);
         Team team = getTeamOrNull(request.teamId());
-        checkRosterMove(player.getTeam(), team);
+        List<Long> clubs = lockTeams(fromId, request.teamId());
+        Player player = lockPlayer(id, fromId);
+        checkRosterMove(player.getTeam(), team, clubs);
         player.update(
                 request.name(),
                 request.age(),
@@ -115,24 +118,53 @@ public class PlayerService {
 
     @Transactional
     public void delete(Long id) {
-        Player player = getPlayer(id);
-        checkRosterMove(player.getTeam(), null);
+        Long fromId = teamBeforeLock(id);
+        List<Long> clubs = lockTeams(fromId, null);
+        Player player = lockPlayer(id, fromId);
+        checkRosterMove(player.getTeam(), null, clubs);
         playerRepository.delete(player);
     }
 
-    private void checkRosterMove(Team from, Team to) {
-        Long fromId = from == null ? null : from.getId();
-        Long toId = to == null ? null : to.getId();
+    private Long teamBeforeLock(Long playerId) {
+        return playerRepository.findRosterMembership(playerId)
+                .orElseThrow(() -> new NotFoundException("선수를 찾을 수 없습니다. id=" + playerId))
+                .getTeamId();
+    }
+
+    private List<Long> lockTeams(Long fromId, Long toId) {
+        // Lock the team rows first, in the same order as trades and games.
+        List<Long> ids = Stream.of(fromId, toId).filter(Objects::nonNull).distinct().toList();
+        if (!ids.isEmpty()) teamRepository.lockTradeTeams(ids);
+        return ids;
+    }
+
+    private Player lockPlayer(Long id, Long originalTeamId) {
+        Player player = playerRepository.lockById(id)
+                .orElseThrow(() -> new NotFoundException("선수를 찾을 수 없습니다. id=" + id));
+        if (!Objects.equals(teamId(player.getTeam()), originalTeamId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "선수의 소속 팀이 바뀌었습니다. 다시 시도해 주세요.");
+        }
+        return player;
+    }
+
+    private void checkRosterMove(Team from, Team to, List<Long> lockedTeams) {
+        Long fromId = teamId(from);
+        Long toId = teamId(to);
         if (Objects.equals(fromId, toId)) return;
-        teamRepository.lockTradeTeams(Stream.of(fromId, toId).filter(Objects::nonNull).toList());
-        if (to != null && playerRepository.countByTeamId(toId) >= MAX_ROSTER) {
+        // A locking read sees roster changes committed while this transaction waited for the team lock.
+        var roster = playerRepository.lockTradeRosters(lockedTeams);
+        if (to != null && roster.stream().filter(player -> toId.equals(teamId(player.getTeam()))).count() >= MAX_ROSTER) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     to.getName() + " 선수단이 가득 찼습니다. 최대 " + MAX_ROSTER + "명까지 등록할 수 있습니다.");
         }
-        if (from != null && playerRepository.countByTeamId(fromId) <= MIN_ROSTER) {
+        if (from != null && roster.stream().filter(player -> fromId.equals(teamId(player.getTeam()))).count() <= MIN_ROSTER) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     from.getName() + " 선수단은 최소 " + MIN_ROSTER + "명이어야 합니다.");
         }
+    }
+
+    private static Long teamId(Team team) {
+        return team == null ? null : team.getId();
     }
 
     private Player getPlayer(Long id) {

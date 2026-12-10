@@ -18,6 +18,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -63,12 +65,16 @@ class LogoImporterTests {
     private TransactionTemplate tx;
 
     @Autowired
+    private JdbcTemplate database;
+
+    @Autowired
     private com.nbagm.service.TeamLogoService teamLogoService;
 
     @AfterEach
     void cleanUp() throws IOException {
         tx.executeWithoutResult(s -> teamRepository.findAll().forEach(t -> t.changeLogo(null)));
         storedFileRepository.deleteAll();
+        database.update("update team set logo_import_disabled = null where abbreviation in ('ATL', 'BOS', 'DAL')");
         try (var files = Files.list(UPLOAD_DIR)) {
             for (Path f : files.toList()) Files.delete(f);
         }
@@ -92,12 +98,29 @@ class LogoImporterTests {
 
     @Test
     void runsOnStartupWithoutDuplicates() throws IOException {
+        cleanUp();
         importer.importLogos();
         importer.importLogos();
         assertThat(logos()).containsOnlyKeys("ATL", "BOS", "DAL");
         try (var files = Files.list(UPLOAD_DIR)) {
             assertThat(files.count()).isEqualTo(3);
         }
+    }
+
+    @Test
+    void startupKeepsAllDeletedLogosRemovedAndAdminCanUploadAgain() throws IOException {
+        cleanUp();
+        importer.importLogos();
+        var importedTeams = teamRepository.findAll().stream().filter(team -> team.getLogoFile() != null).toList();
+        assertThat(importedTeams).hasSize(3);
+        importedTeams.forEach(team -> teamLogoService.delete(team.getId()));
+
+        importer.importLogos();
+        assertThat(logos()).isEmpty();
+
+        Team team = importedTeams.getFirst();
+        teamLogoService.upload(team.getId(), new MockMultipartFile("file", "new.png", "image/png", png()));
+        assertThat(logos()).containsOnlyKeys(team.getAbbreviation());
     }
 
     private Map<String, StoredFile> logos() {
