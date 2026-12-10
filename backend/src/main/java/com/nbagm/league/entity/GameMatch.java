@@ -11,7 +11,8 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "league_game_match", uniqueConstraints = @UniqueConstraint(
-        columnNames = {"save_id", "game_date", "home_team_code", "away_team_code", "match_type"}))
+        columnNames = {"save_id", "game_date", "home_team_code", "away_team_code", "match_type"}),
+        indexes = @Index(columnList = "scheduled_game_id"))
 public class GameMatch {
     @Id
     private UUID id;
