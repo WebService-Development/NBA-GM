@@ -1,10 +1,17 @@
 package com.nbagm.league.controller;
 
 import com.nbagm.league.entity.SaveGame;
+import com.nbagm.controller.LogoResponses;
 import com.nbagm.league.service.LeagueGameService;
+import com.nbagm.league.service.SaveLogoService;
 import com.nbagm.league.service.SeasonWriteGuard;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,10 +20,12 @@ import java.util.UUID;
 public class LeagueGameController {
     private final LeagueGameService service;
     private final SeasonWriteGuard writes;
+    private final SaveLogoService logos;
 
-    public LeagueGameController(LeagueGameService service, SeasonWriteGuard writes) {
+    public LeagueGameController(LeagueGameService service, SeasonWriteGuard writes, SaveLogoService logos) {
         this.service = service;
         this.writes = writes;
+        this.logos = logos;
     }
 
     @GetMapping("/catalog")
@@ -48,5 +57,21 @@ public class LeagueGameController {
     public LeagueGameService.TeamRosterView roster(java.security.Principal principal,
                                              @PathVariable UUID id, @RequestParam String team) {
         return service.teamRoster(principal.getName(), id, team);
+    }
+
+    @PostMapping(value = "/saves/{id}/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public SaveGame uploadLogo(java.security.Principal principal, @PathVariable UUID id,
+                               @RequestParam("file") MultipartFile file) {
+        return writes.run(() -> logos.upload(principal.getName(), id, file));
+    }
+
+    @DeleteMapping("/saves/{id}/logo")
+    public SaveGame deleteLogo(java.security.Principal principal, @PathVariable UUID id) {
+        return writes.run(() -> logos.delete(principal.getName(), id));
+    }
+
+    @GetMapping("/saves/{id}/logo")
+    public ResponseEntity<Resource> logo(java.security.Principal principal, @PathVariable UUID id, WebRequest request) {
+        return LogoResponses.of(logos.load(principal.getName(), id), false, request);
     }
 }

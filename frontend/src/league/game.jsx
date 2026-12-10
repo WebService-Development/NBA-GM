@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { requestJson } from '../api';
+import { useTeamLogos } from '../components/TeamLogo.jsx';
 
 const selectedStorage = 'nba-gm-league-selected-save';
 const GameContext = createContext(null);
@@ -160,4 +161,10 @@ export function GameProvider({ children, onSessionExpired }) {
 
 export function useGame() {
   return useContext(GameContext);
+}
+
+export function useClubLogos() {
+  const save = useGame()?.game?.save;
+  const logoOf = useTeamLogos();
+  return code => (save?.logoUrl && code === save.teamCode ? save.logoUrl : logoOf(code));
 }

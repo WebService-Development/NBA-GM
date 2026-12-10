@@ -1,6 +1,7 @@
 package com.nbagm.service;
 
 import com.nbagm.entity.StoredFile;
+import com.nbagm.exception.NotFoundException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -14,6 +15,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -73,6 +76,36 @@ public class FileStorageService {
         } catch (IOException e) {
             throw new UncheckedIOException("파일을 삭제하지 못했습니다.", e);
         }
+    }
+
+    public LogoFile open(StoredFile file) {
+        Path path = pathOf(file.getStoredName());
+        if (!Files.isReadable(path)) {
+            throw new NotFoundException("로고 파일을 찾을 수 없습니다.");
+        }
+        return new LogoFile(path, file.getStoredName(), file.getOriginalName(), file.getContentType(), file.getSize());
+    }
+
+    public void deleteAfterCommit(String storedName) {
+        deleteWhen(storedName, true);
+    }
+
+    public void deleteOnRollback(String storedName) {
+        deleteWhen(storedName, false);
+    }
+
+    private void deleteWhen(String storedName, boolean committed) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if ((status == STATUS_COMMITTED) != committed) return;
+                try {
+                    delete(storedName);
+                } catch (RuntimeException e) {
+                    log.warn("저장소 파일을 정리하지 못했습니다: {}", e.getMessage());
+                }
+            }
+        });
     }
 
     public Path pathOf(String storedName) {

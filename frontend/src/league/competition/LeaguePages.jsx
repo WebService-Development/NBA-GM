@@ -6,7 +6,8 @@ import {
   conferences, DateFilter, decimal, EmptyRow, Panel, percentage, phases,
   RequestState, seasonLabel, Table, useResource,
 } from './common.jsx';
-import TeamLogo, { useTeamLogos } from '../../components/TeamLogo.jsx';
+import TeamLogo from '../../components/TeamLogo.jsx';
+import { useClubLogos } from '../game.jsx';
 import { PlayoffTable } from './PlayoffsPage.jsx';
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -43,7 +44,7 @@ export function DashboardPage({ game, dashboard, finances, club }) {
 }
 
 function StandingsTables({ standings, team, club }) {
-  const logoOf = useTeamLogos();
+  const logoOf = useClubLogos();
   const columns = ['순위', '구단', '승', '패', '승률', '득실차', '홈 전적', '원정 전적', '컨퍼런스 전적'];
   return Object.entries(standings).map(([conference, rows]) => (
     <section className="conference-table" key={conference}>

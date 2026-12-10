@@ -1,6 +1,11 @@
 package com.nbagm.league.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.nbagm.entity.StoredFile;
 import com.nbagm.league.season.SeasonRules;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.persistence.Id;
@@ -24,6 +29,10 @@ public class SaveGame {
     @Column(columnDefinition = "enum('COMPLETE','PLAYOFFS','REGULAR_SEASON')")
     private SeasonPhase seasonPhase;
     private Boolean offseasonActive;
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "logo_file_id")
+    private StoredFile logoFile;
 
     protected SaveGame() {}
 
@@ -48,6 +57,9 @@ public class SaveGame {
     }
     public int rosterSeasonEndYear() { return getSeasonPhase() == SeasonPhase.OFFSEASON ? seasonEndYear + 1 : seasonEndYear; }
     public boolean isFinished() { return seasonEndYear == SeasonRules.LAST_YEAR && getSeasonPhase() == SeasonPhase.COMPLETE; }
+    public String getLogoUrl() { return logoFile == null ? null : "/api/league/saves/" + id + "/logo?v=" + logoFile.getId(); }
+    public StoredFile logoFile() { return logoFile; }
+    public void changeLogo(StoredFile file) { logoFile = file; }
     public void advanceTo(LocalDate date) { if (date.isAfter(gameDate)) gameDate = date; }
     public void setSeasonPhase(SeasonPhase phase) {
         offseasonActive = phase == SeasonPhase.OFFSEASON;
