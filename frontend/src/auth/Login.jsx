@@ -82,7 +82,7 @@ function Login({ onBack, onSignedIn }) {
                             비밀번호 확인
                             <input type="password" name="confirmation" autoComplete="new-password"
                                 maxLength={64} disabled={busy} required />
-                            <span>비밀번호는 6~64자, UTF-8 기준 72바이트 이하여야 합니다.</span>
+                            <span>비밀번호 6자리 이상</span>
                         </label>
                     )}
                     {error && <p className="loss" role="alert">{error}</p>}
