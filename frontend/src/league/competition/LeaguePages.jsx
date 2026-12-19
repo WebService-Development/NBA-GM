@@ -183,10 +183,17 @@ function Archives({ game, dashboard, api, club, revision }) {
         </div>
         {section === 'stats'
           ? <PlayerStats key={year} year={year} api={api} club={club} revision={revision} />
-          : <RequestState state={archive}>{record => section === 'standings'
-            ? <StandingsTables standings={record} team={game.save.teamCode} club={club} />
-            : <PlayoffTable series={record} club={club} />
-          }</RequestState>}
+          : <RequestState state={archive}>{record => {
+            if (section === 'standings') return <StandingsTables standings={record} team={game.save.teamCode} club={club} />;
+            const final = record.find(series => series.round === 'NBA_FINAL' && series.complete);
+            return <>
+              {final?.winnerTeam && <p className="notice">
+                {seasonLabel(year)} NBA 우승팀 <strong className="positive">{club(final.winnerTeam)}</strong>
+                {' · 파이널 '}{Math.max(final.higherSeedWins, final.lowerSeedWins)}–{Math.min(final.higherSeedWins, final.lowerSeedWins)}
+              </p>}
+              <PlayoffTable series={record} club={club} />
+            </>;
+          }}</RequestState>}
       </>}
     </Panel>
   );
